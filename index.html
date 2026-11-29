@@ -2,20 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
-  <title>RESUMEMINT – Professional Documents Instantly</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="style.css"/>
-  <!-- PDF libraries -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>ResumeMint – Professional Documents Instantly</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
-  <!-- NAVBAR -->
   <nav class="navbar">
     <div class="logo">
-      <i class="fas fa-file-alt"></i> RESUMEMINT
+      <span class="logo-mark"><i class="fas fa-file-alt"></i></span>
+      <span class="logo-text">Resume<span>Mint</span></span>
     </div>
     <div class="nav-links" id="navLinks">
       <a href="#home" class="nav-link active">Home</a>
@@ -27,15 +26,10 @@
       <a href="#billing" class="nav-link">Billing</a>
       <a href="#admin" class="nav-link admin-link">Admin</a>
     </div>
-    <div class="menu-toggle" id="menuToggle">
-      <i class="fas fa-bars"></i>
-    </div>
+    <div class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></div>
   </nav>
 
-  <!-- MAIN CONTENT -->
   <main id="app">
-
-    <!-- HOME SECTION -->
     <section id="home" class="section active">
       <div class="hero">
         <div class="hero-content">
@@ -53,119 +47,68 @@
           <div class="floating-card card3"><i class="fas fa-envelope-open-text"></i></div>
         </div>
       </div>
-
       <div class="features">
-        <div class="feature-card">
-          <i class="fas fa-magic"></i>
-          <h3>Instant Generation</h3>
-          <p>Fill the form → Live preview → Download PDF instantly</p>
-        </div>
-        <div class="feature-card">
-          <i class="fas fa-palette"></i>
-          <h3>Modern Templates</h3>
-          <p>Clean, structured, career-ready layouts</p>
-        </div>
-        <div class="feature-card">
-          <i class="fas fa-lock"></i>
-          <h3>M-Pesa Unlock</h3>
-          <p>Pay via M-Pesa → Enter transaction code to download</p>
-        </div>
+        <div class="feature-card"><i class="fas fa-magic"></i><h3>Instant Generation</h3><p>Fill the form → Live preview → Download PDF instantly</p></div>
+        <div class="feature-card"><i class="fas fa-palette"></i><h3>Modern Templates</h3><p>Clean, structured, career-ready layouts</p></div>
+        <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter transaction code to download</p></div>
       </div>
     </section>
-
-    <!-- CV BUILDER SECTION -->
     <section id="cv" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-file-alt"></i> CV Builder</h2>
-        <p>Create a modern professional CV with live preview</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Create a modern professional CV with live preview</p></div>
       <div class="builder-container" id="cvBuilder"></div>
     </section>
 
-    <!-- COVER LETTER SECTION -->
     <section id="cover" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2>
-        <p>Write a tailored cover letter for your application</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2><p>Write a tailored cover letter for your application</p></div>
       <div id="coverBuilder"></div>
     </section>
 
-    <!-- BUSINESS CARD SECTION -->
     <section id="card" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-id-card"></i> Business Card Builder</h2>
-        <p>Design and export a clean contact card</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-id-card"></i> Business Card Builder</h2><p>Design and export a clean contact card</p></div>
       <div id="cardBuilder"></div>
     </section>
 
-    <!-- LETTERHEAD SECTION -->
     <section id="letterhead" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-file-invoice"></i> Letterhead Builder</h2>
-        <p>Create an official business or personal letterhead</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-file-invoice"></i> Letterhead Builder</h2><p>Create an official business or personal letterhead</p></div>
       <div id="letterheadBuilder"></div>
     </section>
 
-    <!-- EBOOKS SECTION -->
     <section id="ebooks" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-book-open"></i> Premium eBooks</h2>
-        <p>Pay via M-Pesa to unlock instant PDF downloads</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium eBooks</h2><p>Pay via M-Pesa to unlock instant PDF downloads</p></div>
       <div class="ebooks-grid" id="ebooksGrid"></div>
     </section>
 
-    <!-- BILLING SECTION -->
     <section id="billing" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-wallet"></i> Billing & Pricing</h2>
-        <p>Simple rates, M-Pesa instructions, and transaction code verification</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-wallet"></i> Billing & Pricing</h2><p>Simple rates, M-Pesa instructions, and transaction code verification</p></div>
       <div id="billingArea"></div>
     </section>
 
-    <!-- ADMIN SECTION -->
     <section id="admin" class="section">
-      <div class="section-header">
-        <h2><i class="fas fa-user-shield"></i> Admin Panel</h2>
-        <p>Manage M-Pesa codes, monitor revenue, and update announcements</p>
-      </div>
+      <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2><p>Manage M-Pesa codes, monitor live traffic, and update announcements</p></div>
       <div id="adminArea">
         <div class="login-box" id="adminLogin">
           <h3>Admin Login</h3>
-          <input type="password" id="adminPass" placeholder="Enter admin password"/>
+          <input type="password" id="adminPass" placeholder="Enter admin password" />
           <button class="btn primary" style="width:100%;" onclick="loginAdmin()">Login</button>
-          <p class="hint">Default password: <strong>admin123</strong></p>
+          <p class="hint">Enter your ResumeMint admin password to continue.</p>
         </div>
         <div id="adminDashboard" style="display:none;"></div>
       </div>
     </section>
-
   </main>
-
-  <!-- PAYMENT MODAL -->
   <div class="modal" id="paymentModal">
     <div class="modal-content">
       <span class="close-modal" onclick="closeModal()">&times;</span>
       <h3><i class="fas fa-mobile-alt"></i> Complete Payment</h3>
       <p>Send payment to <strong>0703592418</strong> via M-Pesa</p>
       <p class="amount" id="payAmount">Amount: KES 50</p>
-      <input type="text" id="mpesaCode" placeholder="Enter M-Pesa Transaction Code"/>
+      <input type="text" id="mpesaCode" placeholder="Enter M-Pesa Transaction Code" />
       <button class="btn primary" style="width:100%;" onclick="verifyAndDownload()">Verify & Download</button>
-      <p class="note">Test with <strong>DEMO123</strong> or <strong>TEST456</strong>, or add codes in Admin Panel.</p>
+      <p class="note">Enter a valid M-Pesa code generated in the Admin Panel to unlock your PDF.</p>
     </div>
   </div>
 
-  <!-- ANNOUNCEMENT BAR -->
   <div class="announcement-bar" id="announcementBar" style="display:none;"></div>
-  <!-- jsPDF Library for generating PDFs -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-<!-- Your main.js (make sure this is below the jsPDF script) -->
-<script src="main.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
