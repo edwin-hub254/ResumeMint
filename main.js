@@ -2,7 +2,7 @@ const DEFAULT_SINGLE_PRICE = 50;
 const DEFAULT_BUNDLE_PRICE = 80;
 const DEFAULT_EBOOK_PRICE = 50;
 const CLOUD_SYNC_URL = '';
-const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
+const API_BASE_URL = 'https://resumemint-api.' + 'edwin-kereu.workers.dev';
 
 
 let singleDocPrice = JSON.parse(localStorage.getItem('rm_single_price') || String(DEFAULT_SINGLE_PRICE));
