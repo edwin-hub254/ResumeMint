@@ -499,12 +499,26 @@ async function addMpesaCode() {
 }
 
 async function generateRandomCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = 'RM';
-  for (let i = 0; i < 8; i += 1) code += chars[Math.floor(Math.random() * chars.length)];
-  validCodes.unshift(code); localStorage.setItem('rm_codes', JSON.stringify(validCodes)); await cloudOp('validCodes', 'PUT', validCodes);
-  renderAdminDashboard();
+  try {
+    const res = await fetch(`${API_BASE_URL}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const rawText = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText}`);
+    const data = JSON.parse(rawText);
+    const code = data.code || data.accessCode;
+    if (!code) throw new Error(`Missing code in response: ${rawText}`);
+    if (!validCodes.includes(code)) validCodes.unshift(code);
+    localStorage.setItem('rm_codes', JSON.stringify(validCodes));
+    await cloudOp('validCodes', 'PUT', validCodes);
+    renderAdminDashboard();
+    alert(`Live KV code created: ${code}`);
+  } catch (err) {
+    alert(`API error: ${err.message || err}`);
+  }
 }
+
 
 async function removeMpesaCode(code) {
   validCodes = validCodes.filter((c) => c !== code); localStorage.setItem('rm_codes', JSON.stringify(validCodes)); await cloudOp('validCodes', 'PUT', validCodes);
