@@ -109,6 +109,13 @@ async function initApp() {
   renderCoverBuilder();
   renderCardBuilder();
   renderLetterheadBuilder();
+  restoreUserDrafts();
+  document.addEventListener('input', (e) => {
+    if (e.target && DRAFT_FIELDS.includes(e.target.id)) {
+      scheduleDraftSave();
+    }
+  });
+
   injectWhatsAppButton();
   setInterval(refreshLiveVisitors, 15000);
 
@@ -155,6 +162,62 @@ const designState = {
   card:       { template: 'classic',  color: 'indigo', customHex: '#6366f1', useCustom: false, font: 'sans' },
   letterhead: { template: 'classic',  color: 'indigo', customHex: '#6366f1', useCustom: false, font: 'sans' }
 };
+const DRAFT_FIELDS = [
+  'cvTargetRole', 'cvTargetCompany', 'cvName', 'cvEmail', 'cvPhone',
+  'cvLocation', 'cvTitle', 'cvSummary', 'cvExp', 'cvEdu', 'cvSkills',
+  'clName', 'clContact', 'clDate', 'clPosition', 'clCompany', 'clBody',
+  'bcName', 'bcTitle', 'bcCompany', 'bcPhone', 'bcEmail', 'bcWeb',
+  'lhName', 'lhTagline', 'lhAddress', 'lhContact', 'lhWeb'
+];
+
+let draftSaveTimer = null;
+
+function saveUserDrafts() {
+  try {
+    const data = {};
+    DRAFT_FIELDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+    localStorage.setItem('rm_user_draft_v1', JSON.stringify(data));
+  } catch (_) {}
+}
+
+function scheduleDraftSave() {
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(saveUserDrafts, 250);
+}
+function restoreUserDrafts() {
+  try {
+    const raw = localStorage.getItem('rm_user_draft_v1');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    DRAFT_FIELDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && typeof data[id] === 'string' && data[id].length > 0) {
+        el.value = data[id];
+      }
+    });
+    if (document.getElementById('cvPreview')) updateCVPreview();
+    if (document.getElementById('coverPreview')) updateCoverPreview();
+    if (document.getElementById('cardPreview')) updateCardPreview();
+    if (document.getElementById('letterheadPreview')) updateLetterheadPreview();
+  } catch (_) {}
+}
+
+function clearUserDrafts() {
+  try {
+    localStorage.removeItem('rm_user_draft_v1');
+    DRAFT_FIELDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && id !== 'clDate') el.value = '';
+    });
+    updateCVPreview();
+    updateCoverPreview();
+    updateCardPreview();
+    updateLetterheadPreview();
+  } catch (_) {}
+}
 
 function hexToRgb(hex) {
   const clean = (hex || '#6366f1').replace('#', '');
