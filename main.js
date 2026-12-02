@@ -358,54 +358,101 @@ function renderBillingSection() {
 }
 
 async function checkCodeStatus() {
-  const remoteCodes = await cloudOp('validCodes');
-  if (Array.isArray(remoteCodes)) validCodes = remoteCodes;
   const code = (document.getElementById('checkCodeInput')?.value || '').trim().toUpperCase();
   const msg = document.getElementById('codeStatusMsg');
   if (!msg) return;
-  if (!code) msg.innerHTML = `<span style="color:var(--warning);">Enter a code first.</span>`;
-  else if (validCodes.includes(code)) msg.innerHTML = `<span style="color:var(--success);">Code <strong>${code}</strong> is valid!</span>`;
-  else if (usedCodes.some((u) => u.code === code)) msg.innerHTML = `<span style="color:var(--danger);">Code <strong>${code}</strong> already used.</span>`;
-  else msg.innerHTML = `<span style="color:var(--danger);">Code not found.</span>`;
+  if (!code) {
+    msg.innerHTML = `<span style="color:var(--warning);">Enter a code first.</span>`;
+    return;
+  }
+  msg.innerHTML = `<span style="color:#94a3b8;">Checking code...</span>`;
+  try {
+    const res = await fetch(`${API_BASE_URL}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, checkOnly: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && (data.valid === true || data.ok === true)) {
+      msg.innerHTML = `<span style="color:var(--success);">Code <strong>${code}</strong> is valid!</span>`;
+    } else if (data.used || /used/i.test(data.message || data.error || '')) {
+      msg.innerHTML = `<span style="color:var(--danger);">Code <strong>${code}</strong> already used.</span>`;
+    } else {
+      msg.innerHTML = `<span style="color:var(--danger);">${data.message || data.error || 'Invalid or already used code.'}</span>`;
+    }
+  } catch (err) {
+    msg.innerHTML = `<span style="color:var(--danger);">Could not verify code right now. Try again.</span>`;
+  }
 }
+
 function requestDownload(type) {
   currentDownloadType = type;
   const el = document.getElementById('payAmount');
-  if (type !== 'ebook' && el) el.textContent = `${type === 'bundle' ? 'Bundle (CV + Cover Letter)' : 'Document'}: KES ${getPriceForDownload(type)}`;
+  if (type !== 'ebook' && el) {
+    el.textContent = `${type === 'bundle' ? 'Bundle (CV + Cover Letter)' : 'Document'}: KES ${getPriceForDownload(type)}`;
+  }
   const inp = document.getElementById('mpesaCode');
   if (inp) inp.value = '';
   document.getElementById('paymentModal')?.classList.add('show');
 }
-function closeModal() { document.getElementById('paymentModal')?.classList.remove('show'); }
+
+function closeModal() {
+  document.getElementById('paymentModal')?.classList.remove('show');
+}
+
 
 async function verifyAndDownload() {
   const code = (document.getElementById('mpesaCode')?.value || '').trim().toUpperCase();
   if (!code) return alert('Enter M-Pesa Transaction Code');
-  const remoteCodes = await cloudOp('validCodes');
-  if (Array.isArray(remoteCodes)) validCodes = remoteCodes;
-  if (!validCodes.includes(code)) return alert('Invalid or already used code.');
 
-  validCodes = validCodes.filter((c) => c !== code);
-  usedCodes.unshift({ code, type: currentDownloadType || 'doc', date: new Date().toLocaleString() });
-  localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-  localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
-  await cloudOp('validCodes', 'PUT', validCodes);
-  await cloudOp('usedCodes', 'PUT', usedCodes);
+  try {
+    const res = await fetch(`${API_BASE_URL}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, type: currentDownloadType || 'doc' })
+    });
+    const rawText = await res.text();
+    let data = {};
+    try { data = JSON.parse(rawText); } catch (_) {}
 
-  downloads += 1; revenue += getPriceForDownload(currentDownloadType);
-  localStorage.setItem('rm_downloads', String(downloads));
-  localStorage.setItem('rm_revenue', String(revenue));
-  closeModal();
+    const isValid = res.ok && (data.valid === true || data.ok === true || data.verified === true);
+    if (!isValid) {
+      return alert(data.message || data.error || 'Invalid or already used code.');
+    }
 
-  if (currentDownloadType === 'bundle') { generateCoverFromCV(false); generateCVPDF(); setTimeout(() => generateCoverPDF(), 350); }
-  else if (currentDownloadType === 'cv') generateCVPDF();
-  else if (currentDownloadType === 'cover') { generateCoverFromCV(false); generateCoverPDF(); }
-  else if (currentDownloadType === 'card') generateCardPDF();
-  else if (currentDownloadType === 'letterhead') generateLetterheadPDF();
-  else if (currentDownloadType === 'ebook') generateEbookPDF(currentEbookId);
+    validCodes = validCodes.filter((c) => c !== code);
+    usedCodes.unshift({ code, type: currentDownloadType || 'doc', date: new Date().toLocaleString() });
+    localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
+
+    downloads += 1;
+    revenue += getPriceForDownload(currentDownloadType);
+    localStorage.setItem('rm_downloads', String(downloads));
+    localStorage.setItem('rm_revenue', String(revenue));
+
+    closeModal();
+    if (currentDownloadType === 'bundle') {
+      generateCoverFromCV(false);
+      generateCVPDF();
+      setTimeout(() => generateCoverPDF(), 350);
+    } else if (currentDownloadType === 'cv') {
+      generateCVPDF();
+    } else if (currentDownloadType === 'cover') {
+      generateCoverFromCV(false);
+      generateCoverPDF();
+    } else if (currentDownloadType === 'card') {
+      generateCardPDF();
+    } else if (currentDownloadType === 'letterhead') {
+      generateLetterheadPDF();
+    } else if (currentDownloadType === 'ebook') {
+      generateEbookPDF(currentEbookId);
+    }
+  } catch (err) {
+    alert(`Verification error: ${err.message || err}`);
+  }
 }
 function generateCVPDF() {
   if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
+
   const { jsPDF } = window.jspdf, doc = new jsPDF(), t = getTheme('cv'), f = getFontConfig('cv'), tpl = designState.cv.template, [r, g, b] = t.rgb;
   const name = document.getElementById('cvName')?.value || 'CV', title = document.getElementById('cvTitle')?.value || '', vacancy = document.getElementById('cvTargetRole')?.value || '';
   const contact = [document.getElementById('cvEmail')?.value || '', document.getElementById('cvPhone')?.value || '', document.getElementById('cvLocation')?.value || ''].filter(Boolean).join(' | ');
@@ -510,8 +557,6 @@ async function generateRandomCode() {
     const code = data.code || data.accessCode;
     if (!code) throw new Error(`Missing code in response: ${rawText}`);
     if (!validCodes.includes(code)) validCodes.unshift(code);
-    localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-    await cloudOp('validCodes', 'PUT', validCodes);
     renderAdminDashboard();
     alert(`Live KV code created: ${code}`);
   } catch (err) {
