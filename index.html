@@ -35,7 +35,7 @@
     <section id="home" class="section active">
       <div class="hero">
         <div class="hero-content">
-          <h1>Create <span>Modern</span> Professional Documents in Seconds</h1>
+          <h1>Create <span>Modern</span> Interview-Ready Documents in Seconds</h1>
           <p>CVs • Cover Letters • Business Cards • Letterheads • eBooks • Study Centre • Magazine</p>
           <div class="hero-btns">
             <button type="button" class="btn primary" onclick="showSection('cv')">Start Building CV</button>
@@ -52,16 +52,17 @@
         </div>
       </div>
       <div class="features">
-        <div class="feature-card"><i class="fas fa-magic"></i><h3>Instant Generation</h3><p>Fill the form → Live preview → Download PDF instantly</p></div>
-        <div class="feature-card"><i class="fas fa-palette"></i><h3>Custom Fonts & Sizes</h3><p>Pick any font, size 1–50, color dot, and text color</p></div>
+        <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, optional photo dropdown & referees</p></div>
+        <div class="feature-card"><i class="fas fa-paperclip"></i><h3>Email-Friendly PDFs</h3><p>Compressed output sized cleanly for job applications and email attachments</p></div>
         <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter code to download</p></div>
       </div>
     </section>
     <section id="cv" class="section">
-      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Choose a template, color dot, font, size (1–50), and text color</p></div>
+      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Modern interview-ready layouts with optional photo dropdown, color dot, font & size (1–50)</p></div>
       <div class="doc-customizer" data-doc-type="cv">
         <div class="color-dot-strip" role="group" aria-label="CV theme color dots">
           <button type="button" class="dot-btn" data-color="#111827" style="background:#111827" title="Charcoal"></button>
+          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a" title="Executive Navy"></button>
           <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c" title="Crimson"></button>
           <button type="button" class="dot-btn" data-color="#db2777" style="background:#db2777" title="Rose"></button>
           <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9" title="Purple"></button>
@@ -78,11 +79,11 @@
           <div class="custom-field">
             <label for="cvTemplate">Template</label>
             <select id="cvTemplate" class="doc-template-select">
-              <option value="sidebar-left">Left Accent Sidebar</option>
+              <option value="sidebar-pro">Sidebar Pro (Left Sidebar)</option>
+              <option value="top-photo-exec">Executive Top Photo</option>
               <option value="header-band">Top Accent Banner</option>
               <option value="clean-modern">Modern Clean</option>
               <option value="classic-serif">Classic Formal</option>
-              <option value="minimal-line">Minimalist</option>
             </select>
           </div>
           <div class="custom-field">
@@ -111,6 +112,7 @@
       <div class="doc-customizer" data-doc-type="cover">
         <div class="color-dot-strip" role="group" aria-label="Cover letter color dots">
           <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
+          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
           <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
           <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
           <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
@@ -152,6 +154,7 @@
       <div class="doc-customizer" data-doc-type="card">
         <div class="color-dot-strip" role="group" aria-label="Business card color dots">
           <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
+          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
           <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
           <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
           <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
@@ -193,6 +196,7 @@
       <div class="doc-customizer" data-doc-type="letterhead">
         <div class="color-dot-strip" role="group" aria-label="Letterhead color dots">
           <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
+          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
           <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
           <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
           <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
@@ -249,7 +253,7 @@
     </section>
 
     <section id="admin" class="section">
-      <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2><p>Manage access codes, monitor live traffic, and upload/price books, study materials & magazines</p></div>
+      <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2><p>Track traffic, successful vs. unsuccessful downloads, and publish shared books, study materials & magazines</p></div>
       <div id="adminArea">
         <div class="login-box" id="adminLogin">
           <h3>Admin Login</h3>
