@@ -3,8 +3,11 @@ const DEFAULT_BUNDLE_PRICE = 80;
 const DEFAULT_EBOOK_PRICE = 50;
 const DEFAULT_STUDY_PRICE = 50;
 const DEFAULT_MAG_PRICE = 50;
-const CLOUD_SYNC_URL = '';
-const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
+
+// Set your Firebase Realtime Database root URL (e.g. "https://your-project-default-rtdb.firebaseio.com")
+// so uploads, stats, and codes are visible to everyone across devices.
+const CLOUD_SYNC_URL = 'http:://resumemint-api.edwin-kereu.workers.dev';
+const API_BASE_URL = 'http://resumemint-api.edwin-kereu.workers.dev';
 
 let singleDocPrice = JSON.parse(localStorage.getItem('rm_single_price') || String(DEFAULT_SINGLE_PRICE));
 let bundleDocPrice = JSON.parse(localStorage.getItem('rm_bundle_price') || String(DEFAULT_BUNDLE_PRICE));
@@ -16,17 +19,21 @@ let currentMagazineId = null;
 
 let validCodes = JSON.parse(localStorage.getItem('rm_codes') || '[]');
 let usedCodes = JSON.parse(localStorage.getItem('rm_used_codes') || '[]');
-let downloads = JSON.parse(localStorage.getItem('rm_downloads') || '0');
+let successfulDownloads = JSON.parse(localStorage.getItem('rm_success_downloads') ?? localStorage.getItem('rm_downloads') ?? '0');
+let failedDownloads = JSON.parse(localStorage.getItem('rm_failed_downloads') || '0');
+let failedDownloadLogs = JSON.parse(localStorage.getItem('rm_failed_logs') || '[]');
 let revenue = JSON.parse(localStorage.getItem('rm_revenue') || '0');
 let traffic = JSON.parse(localStorage.getItem('rm_traffic') || '0');
 let liveVisitors = 1;
+let cvPhotoMode = 'no';
+let cvPhotoDataUrl = '';
 
 const VISITOR_ID = sessionStorage.getItem('rm_visitor_id') || ('v_' + Math.random().toString(36).slice(2, 10));
 sessionStorage.setItem('rm_visitor_id', VISITOR_ID);
 
 const DRAFT_FIELDS = [
   'cvTargetRole', 'cvTargetCompany', 'cvName', 'cvEmail', 'cvPhone',
-  'cvLocation', 'cvTitle', 'cvSummary', 'cvExp', 'cvEdu', 'cvSkills',
+  'cvLocation', 'cvTitle', 'cvSummary', 'cvExp', 'cvEdu', 'cvSkills', 'cvRefs',
   'clName', 'clContact', 'clDate', 'clPosition', 'clCompany', 'clBody',
   'bcName', 'bcTitle', 'bcCompany', 'bcPhone', 'bcEmail', 'bcWeb',
   'lhName', 'lhTagline', 'lhAddress', 'lhContact', 'lhWeb'
@@ -35,7 +42,7 @@ let draftSaveTimer = null;
 
 function saveUserDrafts() {
   try {
-    const data = {};
+    const data = { cvPhotoMode, cvPhotoDataUrl };
     DRAFT_FIELDS.forEach((id) => {
       const el = document.getElementById(id);
       if (el) data[id] = el.value;
@@ -54,6 +61,13 @@ function restoreUserDrafts() {
     const raw = localStorage.getItem('rm_user_draft_v1');
     if (!raw) return;
     const data = JSON.parse(raw);
+    if (data.cvPhotoMode === 'yes' || data.cvPhotoMode === 'no') cvPhotoMode = data.cvPhotoMode;
+    if (typeof data.cvPhotoDataUrl === 'string') cvPhotoDataUrl = data.cvPhotoDataUrl;
+    const modeSel = document.getElementById('cvPhotoMode');
+    if (modeSel) {
+      modeSel.value = cvPhotoMode;
+      toggleCvPhotoInput(cvPhotoMode, false);
+    }
     DRAFT_FIELDS.forEach((id) => {
       const el = document.getElementById(id);
       if (el && typeof data[id] === 'string' && data[id].length > 0) el.value = data[id];
@@ -91,8 +105,76 @@ async function cloudOp(path, method = 'GET', payload = null) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(payload);
   }
-  const res = await fetch(`${base}/${path}.json`, opts);
-  return res.ok ? res.json() : null;
+  try {
+    const res = await fetch(`${base}/${path}.json`, opts);
+    return res.ok ? res.json() : null;
+  } catch (_) {
+    return null;
+  }
+}
+async function syncSharedCatalogFromCloud() {
+  if (!CLOUD_SYNC_URL) return;
+  const remoteCatalog = await cloudOp('sharedCatalog');
+  if (remoteCatalog && typeof remoteCatalog === 'object') {
+    if (Array.isArray(remoteCatalog.ebooks)) {
+      customEbooks = remoteCatalog.ebooks;
+      localStorage.setItem('rm_custom_ebooks', JSON.stringify(customEbooks));
+    }
+    if (Array.isArray(remoteCatalog.study)) {
+      studyMaterials = remoteCatalog.study;
+      localStorage.setItem('rm_study_materials', JSON.stringify(studyMaterials));
+    }
+    if (Array.isArray(remoteCatalog.magazine)) {
+      magazineItems = remoteCatalog.magazine;
+      localStorage.setItem('rm_magazine_items', JSON.stringify(magazineItems));
+    }
+  }
+}
+
+async function pushSharedCatalogToCloud() {
+  if (!CLOUD_SYNC_URL) return;
+  await cloudOp('sharedCatalog', 'PUT', {
+    ebooks: customEbooks,
+    study: studyMaterials,
+    magazine: magazineItems,
+    updatedAt: Date.now()
+  });
+}
+
+async function syncAnalyticsToCloud() {
+  localStorage.setItem('rm_success_downloads', String(successfulDownloads));
+  localStorage.setItem('rm_downloads', String(successfulDownloads));
+  localStorage.setItem('rm_failed_downloads', String(failedDownloads));
+  localStorage.setItem('rm_failed_logs', JSON.stringify(failedDownloadLogs.slice(0, 30)));
+  localStorage.setItem('rm_revenue', String(revenue));
+  if (!CLOUD_SYNC_URL) return;
+  await cloudOp('analytics', 'PUT', {
+    successfulDownloads,
+    failedDownloads,
+    failedDownloadLogs: failedDownloadLogs.slice(0, 30),
+    revenue,
+    totalVisits: traffic
+  });
+}
+
+async function recordFailedDownload(reason, codeAttempted = '') {
+  failedDownloads += 1;
+  failedDownloadLogs.unshift({
+    type: currentDownloadType || 'unknown',
+    reason: reason || 'Download error',
+    code: codeAttempted || '-',
+    time: new Date().toLocaleString()
+  });
+  failedDownloadLogs = failedDownloadLogs.slice(0, 30);
+  await syncAnalyticsToCloud();
+  if (isAdmin) renderAdminDashboard();
+}
+
+async function recordSuccessfulDownload() {
+  successfulDownloads += 1;
+  revenue += getPriceForDownload(currentDownloadType);
+  await syncAnalyticsToCloud();
+  if (isAdmin) renderAdminDashboard();
 }
 
 async function syncTrafficAndPresence() {
@@ -158,11 +240,20 @@ function injectWhatsAppButton() {
 
 async function initApp() {
   await syncTrafficAndPresence();
+  await syncSharedCatalogFromCloud();
   const remoteCodes = await cloudOp('validCodes');
   if (Array.isArray(remoteCodes)) {
     validCodes = remoteCodes;
     localStorage.setItem('rm_codes', JSON.stringify(validCodes));
   }
+  const remoteAnalytics = await cloudOp('analytics');
+  if (remoteAnalytics && typeof remoteAnalytics === 'object') {
+    if (typeof remoteAnalytics.successfulDownloads === 'number') successfulDownloads = remoteAnalytics.successfulDownloads;
+    if (typeof remoteAnalytics.failedDownloads === 'number') failedDownloads = remoteAnalytics.failedDownloads;
+    if (Array.isArray(remoteAnalytics.failedDownloadLogs)) failedDownloadLogs = remoteAnalytics.failedDownloadLogs;
+    if (typeof remoteAnalytics.revenue === 'number') revenue = remoteAnalytics.revenue;
+  }
+
   showAnnouncement();
   renderEbooks();
   renderStudyCentre();
@@ -197,8 +288,10 @@ async function initApp() {
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
-else initApp();const COLOR_THEMES = {
+else initApp();
+const COLOR_THEMES = {
   charcoal: { hex: '#111827', rgb: [17, 24, 39],    softBg: '#e5e7eb', softText: '#111827', dark: '#030712' },
+  navy:     { hex: '#1e3a8a', rgb: [30, 58, 138],   softBg: '#dbeafe', softText: '#1e3a8a', dark: '#0f172a' },
   crimson:  { hex: '#b91c1c', rgb: [185, 28, 28],   softBg: '#fee2e2', softText: '#991b1b', dark: '#450a0a' },
   rose:     { hex: '#db2777', rgb: [219, 39, 119],  softBg: '#fce7f3', softText: '#9d174d', dark: '#500724' },
   purple:   { hex: '#6d28d9', rgb: [109, 40, 217],  softBg: '#ede9fe', softText: '#5b21b6', dark: '#2e1065' },
@@ -240,10 +333,10 @@ const FONT_OPTIONS = {
 };
 
 const designState = {
-  cv:         { template: 'sidebar-left', color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b' },
-  cover:      { template: 'header-band',  color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b', autoGenerated: true },
-  card:       { template: 'sidebar-left', color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b' },
-  letterhead: { template: 'header-band',  color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b' }
+  cv:         { template: 'sidebar-pro',    color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 14, textColor: '#1e293b' },
+  cover:      { template: 'header-band',    color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b', autoGenerated: true },
+  card:       { template: 'sidebar-left',   color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b' },
+  letterhead: { template: 'header-band',    color: 'teal', customHex: '#0f766e', useCustom: false, font: 'inter', fontSize: 15, textColor: '#1e293b' }
 };
 
 function hexToRgb(hex) {
@@ -270,7 +363,7 @@ function getDocStyleVars(key) {
   const st = designState[key] || {};
   const theme = getTheme(key);
   const font = getFontConfig(key);
-  const fontSize = Math.min(50, Math.max(1, Number(st.fontSize || 15)));
+  const fontSize = Math.min(50, Math.max(1, Number(st.fontSize || 14)));
   const textColor = st.textColor || '#1e293b';
   return { theme, font, fontSize, textColor, rgb: hexToRgb(textColor), accentRgb: hexToRgb(theme.hex) };
 }
@@ -298,7 +391,7 @@ function syncDocCustomizersFromState() {
         fontSel.appendChild(opt);
       });
     }
-if (fontSel) fontSel.value = st.font;
+    if (fontSel) fontSel.value = st.font;
 
     const sizeSel = box.querySelector('.doc-size-select');
     if (sizeSel && !sizeSel.options.length) {
@@ -309,7 +402,7 @@ if (fontSel) fontSel.value = st.font;
         sizeSel.appendChild(opt);
       }
     }
-    if (sizeSel) sizeSel.value = String(st.fontSize || 15);
+    if (sizeSel) sizeSel.value = String(st.fontSize || 14);
 
     const tplSel = box.querySelector('.doc-template-select');
     if (tplSel && st.template) tplSel.value = st.template;
@@ -324,12 +417,11 @@ if (fontSel) fontSel.value = st.font;
     box.querySelectorAll('.dot-btn').forEach((dot) => {
       dot.classList.toggle('active', (dot.dataset.color || '').toLowerCase() === activeTheme.hex.toLowerCase());
     });
-
-    if (!box.dataset.bound) {
+if (!box.dataset.bound) {
       box.dataset.bound = '1';
       tplSel?.addEventListener('change', (e) => { st.template = e.target.value; refreshBuilderByKey(key); });
       fontSel?.addEventListener('change', (e) => { if (FONT_OPTIONS[e.target.value]) { st.font = e.target.value; refreshBuilderByKey(key); } });
-      sizeSel?.addEventListener('change', (e) => { st.fontSize = Math.min(50, Math.max(1, parseInt(e.target.value, 10) || 15)); refreshBuilderByKey(key); });
+      sizeSel?.addEventListener('change', (e) => { st.fontSize = Math.min(50, Math.max(1, parseInt(e.target.value, 10) || 14)); refreshBuilderByKey(key); });
       accentPicker?.addEventListener('input', (e) => { st.customHex = e.target.value; st.useCustom = true; box.querySelectorAll('.dot-btn').forEach((d) => d.classList.remove('active')); refreshBuilderByKey(key); });
       textPicker?.addEventListener('input', (e) => { st.textColor = e.target.value; refreshBuilderByKey(key); });
       box.querySelectorAll('.dot-btn').forEach((dot) => {
@@ -346,19 +438,35 @@ if (fontSel) fontSel.value = st.font;
     }
   });
 }
-function applyPreviewFrameStyle(previewEl, key) {
-  const { theme, font, fontSize, textColor } = getDocStyleVars(key);
-  previewEl.classList.add('doc-styled-target');
-  previewEl.style.setProperty('--doc-font', font.cssFamily);
-  previewEl.style.setProperty('--doc-font-size', `${fontSize}px`);
-  previewEl.style.setProperty('--doc-accent', theme.hex);
-  previewEl.style.setProperty('--doc-text-color', textColor);
+function toggleCvPhotoInput(mode, shouldUpdate = true) {
+  cvPhotoMode = mode === 'yes' ? 'yes' : 'no';
+  const wrap = document.getElementById('cvPhotoUploadWrap');
+  if (wrap) wrap.style.display = cvPhotoMode === 'yes' ? 'block' : 'none';
+  if (cvPhotoMode === 'no') cvPhotoDataUrl = '';
+  saveUserDrafts();
+  if (shouldUpdate) updateCVPreview();
+}
+
+function handleCvPhotoUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 1.2 * 1024 * 1024) {
+    alert('Please choose a photo under 1.2 MB so your CV PDF stays light for email.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    cvPhotoDataUrl = String(reader.result || '');
+    saveUserDrafts();
+    updateCVPreview();
+  };
+  reader.readAsDataURL(file);
 }
 
 function renderCVBuilder() {
   const el = document.getElementById('cvBuilder');
   if (!el) return;
-  el.innerHTML = `<div class="builder-grid"><div class="form-card"><h3><i class="fas fa-edit"></i> CV & Target Vacancy</h3><div class="form-row"><div class="form-group"><label>Target Job Vacancy</label><input type="text" id="cvTargetRole" placeholder="e.g. Operations Supervisor" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Target Company</label><input type="text" id="cvTargetCompany" placeholder="e.g. Highlands Dairy Ltd" oninput="generateCoverFromCV(false);updateCVPreview();"></div></div><div class="form-group"><label>Full Name</label><input type="text" id="cvName" placeholder="Your Full Name" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-row"><div class="form-group"><label>Email</label><input type="email" id="cvEmail" placeholder="name@email.com" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Phone</label><input type="text" id="cvPhone" placeholder="+254 7XX XXX XXX" oninput="generateCoverFromCV(false);updateCVPreview();"></div></div><div class="form-group"><label>Location</label><input type="text" id="cvLocation" placeholder="Nairobi, Kenya" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Current / Core Title</label><input type="text" id="cvTitle" placeholder="Operations & Records Clerk" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Brief summary of strengths..." oninput="generateCoverFromCV(false);updateCVPreview();"></textarea></div><div class="form-group"><label>Experience (one per line)</label><textarea id="cvExp" placeholder="2024–Present: Role – Key responsibilities" oninput="generateCoverFromCV(false);updateCVPreview();"></textarea></div><div class="form-group"><label>Education</label><textarea id="cvEdu" placeholder="Certificate / Diploma – Institution" oninput="updateCVPreview()"></textarea></div><div class="form-group"><label>Skills (comma separated)</label><input type="text" id="cvSkills" placeholder="Reporting, Coordination, Excel" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="bundle-actions"><button type="button" class="btn outline small" style="flex:1;" onclick="generateCoverFromCV(true);showSection('cover');"><i class="fas fa-magic"></i> Preview Cover Letter</button></div><div class="bundle-actions" style="margin-top:12px;"><button type="button" class="btn primary" style="flex:1;" onclick="requestDownload('cv')"><i class="fas fa-file-pdf"></i> CV Only (KES ${singleDocPrice})</button><button type="button" class="btn success" style="flex:1;" onclick="requestDownload('bundle')"><i class="fas fa-layer-group"></i> CV + Cover (KES ${bundleDocPrice})</button></div></div><div class="preview-card"><h3><i class="fas fa-eye"></i> Live CV Preview (A4)</h3><div class="preview-area" id="cvPreview"></div></div></div>`;
+  el.innerHTML = `<div class="builder-grid"><div class="form-card"><h3><i class="fas fa-edit"></i> CV & Target Vacancy</h3><div class="form-row"><div class="form-group"><label>Target Job Vacancy</label><input type="text" id="cvTargetRole" placeholder="e.g. Operations Supervisor" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Target Company</label><input type="text" id="cvTargetCompany" placeholder="e.g. Highlands Dairy Ltd" oninput="generateCoverFromCV(false);updateCVPreview();"></div></div><div class="form-group"><label>Full Name</label><input type="text" id="cvName" placeholder="Your Full Name" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-row"><div class="form-group"><label>Include Photo?</label><select id="cvPhotoMode" onchange="toggleCvPhotoInput(this.value)"><option value="no" ${cvPhotoMode === 'no' ? 'selected' : ''}>No Photo (Clean ATS)</option><option value="yes" ${cvPhotoMode === 'yes' ? 'selected' : ''}>Yes, Upload Photo</option></select></div><div class="form-group"><label>Current / Core Title</label><input type="text" id="cvTitle" placeholder="Operations & Records Clerk" oninput="generateCoverFromCV(false);updateCVPreview();"></div></div><div class="form-group" id="cvPhotoUploadWrap" style="display:${cvPhotoMode === 'yes' ? 'block' : 'none'};"><label>Profile / Passport Photo (Under 1.2 MB)</label><input type="file" id="cvPhoto" accept="image/*" onchange="handleCvPhotoUpload(this)"></div><div class="form-row"><div class="form-group"><label>Email</label><input type="email" id="cvEmail" placeholder="name@email.com" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Phone</label><input type="text" id="cvPhone" placeholder="+254 7XX XXX XXX" oninput="generateCoverFromCV(false);updateCVPreview();"></div></div><div class="form-group"><label>Location / Address</label><input type="text" id="cvLocation" placeholder="Nairobi, Kenya" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Career Objective / Summary</label><textarea id="cvSummary" placeholder="Highlight key results, reliability, and value you bring..." oninput="generateCoverFromCV(false);updateCVPreview();"></textarea></div><div class="form-group"><label>Work Experience (one per line)</label><textarea id="cvExp" placeholder="2024–Present: Role at Company – Key achievements & impact" oninput="generateCoverFromCV(false);updateCVPreview();"></textarea></div><div class="form-group"><label>Education & Certifications (one per line)</label><textarea id="cvEdu" placeholder="Diploma / Certificate – Institution (Year)" oninput="updateCVPreview()"></textarea></div><div class="form-group"><label>Core Skills (comma separated)</label><input type="text" id="cvSkills" placeholder="Leadership, Reporting, Logistics, MS Excel" oninput="generateCoverFromCV(false);updateCVPreview();"></div><div class="form-group"><label>Referees (optional, one per line)</label><textarea id="cvRefs" placeholder="Name – Title, Organization | Phone | Email" oninput="updateCVPreview()"></textarea></div><div class="bundle-actions"><button type="button" class="btn outline small" style="flex:1;" onclick="generateCoverFromCV(true);showSection('cover');"><i class="fas fa-magic"></i> Preview Cover Letter</button></div><div class="bundle-actions" style="margin-top:12px;"><button type="button" class="btn primary" style="flex:1;" onclick="requestDownload('cv')"><i class="fas fa-file-pdf"></i> CV Only (KES ${singleDocPrice})</button><button type="button" class="btn success" style="flex:1;" onclick="requestDownload('bundle')"><i class="fas fa-layer-group"></i> CV + Cover (KES ${bundleDocPrice})</button></div></div><div class="preview-card"><h3><i class="fas fa-eye"></i> Live CV Preview (A4 • Email-Ready)</h3><div class="preview-area" id="cvPreview"></div></div></div>`;
   syncDocCustomizersFromState();
   updateCVPreview();
 }
@@ -367,27 +475,69 @@ function updateCVPreview() {
   if (!preview) return;
   const { theme: t, font: f, fontSize: sz, textColor: txt } = getDocStyleVars('cv');
   const tpl = designState.cv.template;
-  const name = document.getElementById('cvName')?.value || 'Your Name';
+
+  const name = document.getElementById('cvName')?.value || 'Your Full Name';
   const email = document.getElementById('cvEmail')?.value || 'email@example.com';
   const phone = document.getElementById('cvPhone')?.value || '+254...';
-  const location = document.getElementById('cvLocation')?.value || 'City, Country';
-  const title = document.getElementById('cvTitle')?.value || 'Professional Title';
+  const location = document.getElementById('cvLocation')?.value || 'Nairobi, Kenya';
+  const title = document.getElementById('cvTitle')?.value || 'Results-Driven Professional';
   const targetRole = document.getElementById('cvTargetRole')?.value || '';
-  const summary = document.getElementById('cvSummary')?.value || 'Your professional summary will appear here.';
-  const exp = document.getElementById('cvExp')?.value || '';
-  const edu = document.getElementById('cvEdu')?.value || '';
-  const skills = document.getElementById('cvSkills')?.value || '';
-  const expHtml = exp.split('\n').filter((l) => l.trim()).map((l) => `<p style="margin:6px 0;font-size:${sz}px;color:${txt};">${l}</p>`).join('');
-  const eduHtml = edu.split('\n').filter((l) => l.trim()).map((l) => `<p style="margin:6px 0;font-size:${sz}px;color:${txt};">${l}</p>`).join('');
-  const skillsHtml = skills.split(',').filter((s) => s.trim()).map((s) => `<span style="display:inline-block;background:${t.softBg};color:${t.softText};padding:3px 10px;border-radius:20px;font-size:${Math.max(8, Math.round(sz * 0.85))}px;margin:3px;font-weight:500;">${s.trim()}</span>`).join('');
-  const roleBadge = targetRole ? `<p style="font-size:${Math.max(9, Math.round(sz * 0.9))}px;margin:2px 0 6px;color:${txt};"><strong>Target Vacancy:</strong> ${targetRole}</p>` : '';
-  const hSz = Math.max(10, Math.round(sz * 0.95));
-  const tSz = Math.max(14, Math.round(sz * 1.7));
-  const body = `<h3 style="font-size:${hSz}px;color:${t.hex};text-transform:uppercase;letter-spacing:1px;margin-top:14px;">Summary</h3><p style="font-size:${sz}px;color:${txt};">${summary}</p><h3 style="font-size:${hSz}px;color:${t.hex};text-transform:uppercase;letter-spacing:1px;margin-top:14px;">Experience</h3>${expHtml || `<p style="font-size:${sz}px;color:${txt};opacity:0.65;">Add experience...</p>`}<h3 style="font-size:${hSz}px;color:${t.hex};text-transform:uppercase;letter-spacing:1px;margin-top:14px;">Education</h3>${eduHtml || `<p style="font-size:${sz}px;color:${txt};opacity:0.65;">Add education...</p>`}<h3 style="font-size:${hSz}px;color:${t.hex};text-transform:uppercase;letter-spacing:1px;margin-top:14px;">Skills</h3><div style="margin-top:8px;">${skillsHtml || `<span style="color:${txt};opacity:0.65;font-size:${sz}px;">Add skills...</span>`}</div>`;
-  let header = `<div style="border-left:5px solid ${t.hex};padding-left:16px;margin-bottom:16px;"><h1 style="font-size:${tSz}px;margin:0;color:${txt};">${name}</h1><p style="color:${t.hex};font-weight:600;margin:4px 0;">${title}</p>${roleBadge}<p style="font-size:${Math.max(9, Math.round(sz * 0.88))}px;color:${txt};opacity:0.8;">${email} | ${phone} | ${location}</p></div>`;
-  if (tpl === 'header-band') header = `<div style="background:${t.hex};color:#fff;padding:20px;border-radius:10px;margin-bottom:16px;"><h1 style="font-size:${tSz}px;margin:0;color:#fff;">${name}</h1><p style="font-weight:600;margin:4px 0;color:#fff;">${title}</p>${roleBadge}<p style="font-size:${Math.max(9, Math.round(sz * 0.88))}px;color:#fff;opacity:0.92;">${email} | ${phone} | ${location}</p></div>`;
-  else if (tpl === 'clean-modern' || tpl === 'classic-serif') header = `<h1 style="font-size:${tSz}px;margin:0;color:${txt};">${name}</h1><p style="color:${t.hex};font-weight:600;margin:4px 0;">${title}</p>${roleBadge}<p style="font-size:${Math.max(9, Math.round(sz * 0.88))}px;color:${txt};opacity:0.8;margin-bottom:12px;">${email} | ${phone} | ${location}</p><hr style="border:none;border-top:2px solid ${t.hex};margin:12px 0;">`;
-  preview.innerHTML = `<div class="doc-styled-target" style="font-family:${f.cssFamily};font-size:${sz}px;color:${txt};">${header}${body}</div>`;
+  const targetCompany = document.getElementById('cvTargetCompany')?.value || '';
+  const summary = document.getElementById('cvSummary')?.value || 'Motivated professional with strong operational reliability, clear communication, and a track record of meeting targets on schedule.';
+  const expLines = (document.getElementById('cvExp')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const eduLines = (document.getElementById('cvEdu')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const skillList = (document.getElementById('cvSkills')?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const refLines = (document.getElementById('cvRefs')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean);
+
+  const smallPx = Math.max(8, Math.round(sz * 0.84));
+  const headPx = Math.max(9, Math.round(sz * 0.96));
+  const namePx = Math.max(14, Math.round(sz * 1.55));
+  const showPhoto = cvPhotoMode === 'yes' && Boolean(cvPhotoDataUrl);
+
+  const refsHtml = refLines.length
+    ? `<div style="margin-top:12px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};border-bottom:1.5px solid ${t.hex};padding-bottom:2px;margin-bottom:6px;text-transform:uppercase;">Referees</div>${refLines.map((r) => `<p style="margin:3px 0;font-size:${smallPx}px;color:${txt};">${r}</p>`).join('')}</div>`
+    : '';
+
+  if (tpl === 'sidebar-pro') {
+    const sidebarPhoto = showPhoto
+      ? `<img src="${cvPhotoDataUrl}" alt="Profile Photo" style="width:76px;height:86px;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,0.85);display:block;margin:0 auto 10px;" />`
+      : '';
+    const skillsBars = (skillList.length ? skillList : ['Communication', 'Organization', 'Problem Solving'])
+      .slice(0, 7)
+      .map((sk, idx) => {
+        const pct = Math.max(60, 94 - idx * 6);
+        return `<div style="margin-bottom:7px;"><div style="font-size:${smallPx}px;margin-bottom:2px;">${sk}</div><div style="height:4px;background:rgba(255,255,255,0.22);border-radius:4px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:#ffffff;"></div></div></div>`;
+      }).join('');
+
+    const rightBlocks = `
+      <div style="margin-bottom:12px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};border-bottom:1.5px solid ${t.hex};padding-bottom:2px;margin-bottom:5px;text-transform:uppercase;">Professional Summary</div><p style="margin:0;color:${txt};">${summary}</p></div>
+      <div style="margin-bottom:12px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};border-bottom:1.5px solid ${t.hex};padding-bottom:2px;margin-bottom:5px;text-transform:uppercase;">Experience</div>${expLines.length ? expLines.map((l) => `<p style="margin:3px 0;color:${txt};">• ${l}</p>`).join('') : `<p style="margin:0;color:${txt};opacity:0.65;">Add work experience...</p>`}</div>
+      <div><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};border-bottom:1.5px solid ${t.hex};padding-bottom:2px;margin-bottom:5px;text-transform:uppercase;">Education</div>${eduLines.length ? eduLines.map((l) => `<p style="margin:3px 0;color:${txt};">• ${l}</p>`).join('') : `<p style="margin:0;color:${txt};opacity:0.65;">Add education...</p>`}</div>
+      ${refsHtml}
+    `;
+
+    preview.innerHTML = `<div class="doc-styled-target" style="font-family:${f.cssFamily};font-size:${sz}px;color:${txt};padding:0;overflow:hidden;display:grid;grid-template-columns:33% 67%;min-height:420px;"><div style="background:${t.hex};color:#ffffff;padding:16px 13px;"><div style="font-weight:800;font-size:${headPx}px;text-align:center;margin-bottom:8px;text-transform:uppercase;">${name}</div>${sidebarPhoto}<div style="font-size:${smallPx}px;text-align:center;opacity:0.9;margin-bottom:10px;">${title}</div><div style="font-weight:700;font-size:${smallPx}px;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:2px;">Contact</div><div style="font-size:${smallPx}px;margin-top:5px;line-height:1.4;word-break:break-word;"><div>${phone}</div><div>${email}</div><div>${location}</div></div><div style="font-weight:700;font-size:${smallPx}px;margin-top:12px;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:2px;">Key Skills</div><div style="margin-top:7px;">${skillsBars}</div></div><div style="padding:16px 18px;background:#ffffff;">${(targetRole || targetCompany) ? `<div style="font-size:${smallPx}px;color:${t.hex};font-weight:700;margin-bottom:8px;">Target: ${targetRole || 'Role'}${targetCompany ? ` — ${targetCompany}` : ''}</div>` : ''}${rightBlocks}</div></div>`;
+    return;
+  }
+
+  const topPhotoBox = showPhoto
+    ? `<img src="${cvPhotoDataUrl}" alt="Profile Photo" style="width:72px;height:82px;object-fit:cover;border-radius:8px;border:1.5px solid ${t.hex};flex-shrink:0;" />`
+    : '';
+const expHtml = expLines.length ? expLines.map((l) => `<p style="margin:4px 0;color:${txt};">• ${l}</p>`).join('') : `<p style="margin:0;color:${txt};opacity:0.65;">Add work experience...</p>`;
+  const eduHtml = eduLines.length ? eduLines.map((l) => `<p style="margin:4px 0;color:${txt};">• ${l}</p>`).join('') : `<p style="margin:0;color:${txt};opacity:0.65;">Add education...</p>`;
+  const skillsHtml = skillList.length
+    ? skillList.map((s) => `<span style="display:inline-block;background:${t.softBg};color:${t.softText};padding:2px 9px;border-radius:14px;font-size:${smallPx}px;margin:2px;font-weight:600;">${s}</span>`).join('')
+    : `<span style="color:${txt};opacity:0.65;">Add skills...</span>`;
+
+  let headerBlock = `<div style="display:flex;gap:12px;align-items:center;border-left:4px solid ${t.hex};padding-left:12px;margin-bottom:12px;">${topPhotoBox}<div><div style="font-size:${namePx}px;font-weight:700;color:${txt};line-height:1.15;">${name}</div><div style="font-size:${headPx}px;font-weight:600;color:${t.hex};margin:2px 0;">${title}</div><div style="font-size:${smallPx}px;color:${txt};opacity:0.8;">${email} | ${phone} | ${location}</div></div></div>`;
+  if (tpl === 'header-band') {
+    headerBlock = `<div style="display:flex;gap:12px;align-items:center;background:${t.hex};color:#ffffff;padding:14px;border-radius:8px;margin-bottom:12px;">${topPhotoBox}<div><div style="font-size:${namePx}px;font-weight:700;color:#ffffff;line-height:1.15;">${name}</div><div style="font-size:${headPx}px;font-weight:600;color:#ffffff;margin:2px 0;">${title}</div><div style="font-size:${smallPx}px;color:#ffffff;opacity:0.92;">${email} | ${phone} | ${location}</div></div></div>`;
+  } else if (tpl === 'clean-modern' || tpl === 'classic-serif') {
+    headerBlock = `<div style="display:flex;gap:12px;align-items:center;border-bottom:2px solid ${t.hex};padding-bottom:10px;margin-bottom:12px;">${topPhotoBox}<div><div style="font-size:${namePx}px;font-weight:700;color:${txt};line-height:1.15;">${name}</div><div style="font-size:${headPx}px;font-weight:600;color:${t.hex};margin:2px 0;">${title}</div><div style="font-size:${smallPx}px;color:${txt};opacity:0.8;">${email} | ${phone} | ${location}</div></div></div>`;
+  }
+
+  const body = `<div style="margin-bottom:10px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};text-transform:uppercase;margin-bottom:4px;">Summary</div><p style="margin:0;color:${txt};">${summary}</p></div><div style="margin-bottom:10px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};text-transform:uppercase;margin-bottom:4px;">Experience</div>${expHtml}</div><div style="margin-bottom:10px;"><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};text-transform:uppercase;margin-bottom:4px;">Education</div>${eduHtml}</div><div><div style="font-size:${headPx}px;font-weight:700;color:${t.hex};text-transform:uppercase;margin-bottom:4px;">Skills</div><div>${skillsHtml}</div></div>${refsHtml}`;
+  preview.innerHTML = `<div class="doc-styled-target" style="font-family:${f.cssFamily};font-size:${sz}px;color:${txt};">${headerBlock}${body}</div>`;
 }
 
 function buildMatchedCoverLetterText() {
@@ -402,6 +552,7 @@ function buildMatchedCoverLetterText() {
   const p3 = skills ? `Key strengths in ${skills} prepare me to contribute effectively at ${company}. Thank you for your time and consideration.` : `Thank you for your time and consideration regarding my application to ${company}.`;
   return `${p1}\n\n${p2}\n\n${p3}`;
 }
+
 function generateCoverFromCV(force = true) {
   const n = document.getElementById('cvName')?.value || '';
   const c = [document.getElementById('cvEmail')?.value || '', document.getElementById('cvPhone')?.value || '', document.getElementById('cvLocation')?.value || ''].filter(Boolean).join(' | ');
@@ -426,7 +577,6 @@ function renderCoverBuilder() {
   syncDocCustomizersFromState();
   generateCoverFromCV(true);
 }
-
 function updateCoverPreview() {
   const preview = document.getElementById('coverPreview');
   if (!preview) return;
@@ -447,6 +597,7 @@ function renderCardBuilder() {
   syncDocCustomizersFromState();
   updateCardPreview();
 }
+
 function updateCardPreview() {
   const preview = document.getElementById('cardPreview');
   if (!preview) return;
@@ -458,21 +609,14 @@ function updateCardPreview() {
   const phone = document.getElementById('bcPhone')?.value || 'Phone';
   const email = document.getElementById('bcEmail')?.value || 'Email';
   const web = document.getElementById('bcWeb')?.value || 'Website';
-
   const bodyPx = Math.max(10, Math.min(18, Math.round(sz * 0.85)));
   const namePx = Math.max(15, Math.min(24, Math.round(bodyPx * 1.35)));
   const metaPx = Math.max(9, Math.min(14, Math.round(bodyPx * 0.85)));
-
   const isBanner = tpl === 'header-band';
   const cardBg = isBanner ? `linear-gradient(135deg,${t.hex},${t.dark})` : '#ffffff';
-  const borderCss = tpl === 'clean-modern'
-    ? `border:2px solid ${t.hex};border-left:7px solid ${t.hex};`
-    : `border:1px solid #e2e8f0;border-left:7px solid ${t.hex};`;
-
-  preview.innerHTML = `<div class="doc-styled-target" style="font-family:${f.cssFamily};font-size:${bodyPx}px;background:${cardBg};${borderCss}color:${txt};display:flex;flex-direction:column;justify-content:center;gap:4px;"><div style="font-size:${namePx}px;font-weight:700;line-height:1.2;color:${txt};">${name}</div><div style="font-size:${bodyPx}px;font-weight:600;color:${isBanner ? txt : t.hex};">${title}</div><div style="font-size:${metaPx}px;color:${txt};opacity:0.85;">${company}</div><div style="margin-top:8px;font-size:${metaPx}px;line-height:1.45;color:${txt};"><div>${phone}</div><div>${email}</div><div>${web}</div></div></div>`;
+  const borderCss = tpl === 'clean-modern' ? `border:2px solid ${t.hex};border-left:7px solid ${t.hex};` : `border:1px solid #e2e8f0;border-left:7px solid ${t.hex};`;
+  preview.innerHTML = `<div class="doc-styled-target" style="font-family:${f.cssFamily};font-size:${bodyPx}px;background:${cardBg};${borderCss}color:${txt};display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;max-width:100%;width:100%;box-sizing:border-box;"><div style="font-size:${namePx}px;font-weight:700;line-height:1.2;color:${txt};">${name}</div><div style="font-size:${bodyPx}px;font-weight:600;color:${isBanner ? txt : t.hex};">${title}</div><div style="font-size:${metaPx}px;color:${txt};opacity:0.85;">${company}</div><div style="margin-top:8px;font-size:${metaPx}px;line-height:1.45;color:${txt};"><div>${phone}</div><div>${email}</div><div>${web}</div></div></div>`;
 }
-
-
 function renderLetterheadBuilder() {
   const el = document.getElementById('letterheadBuilder');
   if (!el) return;
@@ -503,6 +647,7 @@ const ebooks = [
   { id: 3, title: 'Personal Branding Mastery', desc: 'Build a powerful career and LinkedIn presence', priceOffset: 10, icon: 'fa-user-tie' },
   { id: 4, title: 'Interview Success Blueprint', desc: 'Answer tough questions and negotiate higher pay', priceOffset: 5, icon: 'fa-comments' }
 ];
+
 let customEbooks = JSON.parse(localStorage.getItem('rm_custom_ebooks') || '[]');
 let studyMaterials = JSON.parse(localStorage.getItem('rm_study_materials') || 'null') || [
   { id: 101, title: 'Lesson Plan & Scheme Template Pack', audience: 'Teachers', desc: 'Structured lesson plan layouts, objectives, and assessment notes.', price: 100, icon: 'fa-chalkboard-teacher' },
@@ -529,7 +674,6 @@ const getPriceForDownload = (type) => {
   if (type === 'magazine') return getMagazinePrice(magazineItems.find((m) => m.id === currentMagazineId));
   return Number(singleDocPrice || DEFAULT_SINGLE_PRICE);
 };
-
 function renderCatalogCards(containerId, items, priceFn, onClickFnName, badgeKey = '') {
   const grid = document.getElementById(containerId);
   if (!grid) return;
@@ -553,6 +697,7 @@ function handleCatalogSearch(val) {
   renderStudyCentre();
   renderMagazine();
 }
+
 function renderEbooks() { renderCatalogCards('ebooksGrid', getAllEbooks(), getEbookPrice, 'requestEbookDownload'); }
 function renderStudyCentre() { renderCatalogCards('studyGrid', studyMaterials, getStudyPrice, 'requestStudyDownload', 'audience'); }
 function renderMagazine() { renderCatalogCards('magazineGrid', magazineItems, getMagazinePrice, 'requestMagazineDownload', 'audience'); }
@@ -586,6 +731,7 @@ function renderBillingSection() {
   if (!area) return;
   area.innerHTML = `<div class="features" style="margin-bottom:30px;"><div class="feature-card"><i class="fas fa-file-alt"></i><h3>Single Document</h3><p style="font-size:1.4rem;font-weight:800;color:#22c55e;">KES ${singleDocPrice}</p><button type="button" class="btn primary small" style="margin-top:12px;" onclick="showSection('cv')">Build CV</button></div><div class="feature-card"><i class="fas fa-layer-group"></i><h3>CV + Cover Bundle</h3><p style="font-size:1.4rem;font-weight:800;color:#22c55e;">KES ${bundleDocPrice}</p><button type="button" class="btn success small" style="margin-top:12px;" onclick="showSection('cv')">Get Bundle</button></div><div class="feature-card"><i class="fas fa-book-open"></i><h3>eBooks & Study</h3><p style="font-size:1.4rem;font-weight:800;color:#22c55e;">From KES ${Math.max(0, ebookBasePrice - 10)}</p><button type="button" class="btn outline small" style="margin-top:12px;" onclick="showSection('study')">Study Centre</button></div><div class="feature-card"><i class="fas fa-mobile-alt"></i><h3>M-Pesa Pay</h3><p>Send to <strong>0703592418</strong> & enter code</p></div></div><div class="admin-panel" style="max-width:600px;margin:0 auto;"><h3><i class="fas fa-check-circle" style="color:var(--success);"></i> Verify Access Code</h3><div style="display:flex;gap:10px;"><input type="text" id="checkCodeInput" placeholder="Enter code" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--bg-light);border-radius:10px;color:white;"><button type="button" class="btn primary" onclick="checkCodeStatus()">Check</button></div><p id="codeStatusMsg" style="margin-top:12px;font-size:0.9rem;"></p><div style="margin-top:14px;font-size:0.85rem;text-align:center;"><span style="color:#94a3b8;">Paid but need help with your code?</span> <a href="https://wa.me/254703592418?text=Hi%20ResumeMint%2C%20I%20paid%20via%20M-Pesa%20and%20need%20help%20with%20my%20download%20code." target="_blank" style="color:#25d366;font-weight:700;text-decoration:none;"><i class="fab fa-whatsapp"></i> Chat with Support</a></div></div>`;
 }
+
 async function checkCodeStatus() {
   const code = (document.getElementById('checkCodeInput')?.value || '').trim().toUpperCase();
   const msg = document.getElementById('codeStatusMsg');
@@ -602,15 +748,37 @@ async function checkCodeStatus() {
   else if (usedCodes.some((u) => u.code === code)) msg.innerHTML = `<span style="color:var(--danger);">Code <strong>${code}</strong> already used.</span>`;
   else msg.innerHTML = `<span style="color:var(--danger);">Code not found or already used.</span>`;
 }
-function triggerSelectedDownload() {
-  if (currentDownloadType === 'bundle') { generateCoverFromCV(false); generateCVPDF(); setTimeout(() => generateCoverPDF(), 350); }
-  else if (currentDownloadType === 'cv') generateCVPDF();
-  else if (currentDownloadType === 'cover') { generateCoverFromCV(false); generateCoverPDF(); }
-  else if (currentDownloadType === 'card') generateCardPDF();
-  else if (currentDownloadType === 'letterhead') generateLetterheadPDF();
-  else if (currentDownloadType === 'ebook') deliverCatalogPdf(getAllEbooks().find((b) => b.id === currentEbookId), 'eBook');
-  else if (currentDownloadType === 'study') deliverCatalogPdf(studyMaterials.find((s) => s.id === currentStudyId), 'Study_Material');
-  else if (currentDownloadType === 'magazine') deliverCatalogPdf(magazineItems.find((m) => m.id === currentMagazineId), 'Magazine');
+async function triggerSelectedDownload() {
+  let ok = false;
+  if (currentDownloadType === 'bundle') {
+    generateCoverFromCV(false);
+    const cvOk = await generateCVPDF();
+    await new Promise((r) => setTimeout(r, 300));
+    const clOk = await generateCoverPDF();
+    ok = Boolean(cvOk || clOk);
+  } else if (currentDownloadType === 'cv') {
+    ok = await generateCVPDF();
+  } else if (currentDownloadType === 'cover') {
+    generateCoverFromCV(false);
+    ok = await generateCoverPDF();
+  } else if (currentDownloadType === 'card') {
+    ok = await generateCardPDF();
+  } else if (currentDownloadType === 'letterhead') {
+    ok = await generateLetterheadPDF();
+  } else if (currentDownloadType === 'ebook') {
+    ok = deliverCatalogPdf(getAllEbooks().find((b) => b.id === currentEbookId), 'eBook');
+  } else if (currentDownloadType === 'study') {
+    ok = deliverCatalogPdf(studyMaterials.find((s) => s.id === currentStudyId), 'Study_Material');
+  } else if (currentDownloadType === 'magazine') {
+    ok = deliverCatalogPdf(magazineItems.find((m) => m.id === currentMagazineId), 'Magazine');
+  }
+
+  if (ok) {
+    await recordSuccessfulDownload();
+  } else {
+    await recordFailedDownload('PDF generation or file delivery failed');
+    alert('Could not generate the download file. Please try again.');
+  }
 }
 
 function requestDownload(type) {
@@ -628,7 +796,10 @@ function closeModal() { document.getElementById('paymentModal')?.classList.remov
 
 async function verifyAndDownload() {
   const code = (document.getElementById('mpesaCode')?.value || '').trim().toUpperCase();
-  if (!code) return alert('Enter code');
+  if (!code) {
+    await recordFailedDownload('Empty code submitted', '');
+    return alert('Enter code');
+  }
 
   let isValid = false;
   let errMsg = 'Invalid or already used code.';
@@ -641,7 +812,11 @@ async function verifyAndDownload() {
     if (Array.isArray(remoteCodes)) validCodes = remoteCodes;
     isValid = validCodes.includes(code);
   }
-  if (!isValid) return alert(errMsg);
+
+  if (!isValid) {
+    await recordFailedDownload(errMsg, code);
+    return alert(errMsg);
+  }
 
   validCodes = validCodes.filter((c) => c !== code);
   usedCodes.unshift({ code, type: currentDownloadType || 'doc', date: new Date().toLocaleString() });
@@ -650,108 +825,116 @@ async function verifyAndDownload() {
   await cloudOp('validCodes', 'PUT', validCodes);
   await cloudOp('usedCodes', 'PUT', usedCodes);
 
-  downloads += 1;
-  revenue += getPriceForDownload(currentDownloadType);
-  localStorage.setItem('rm_downloads', String(downloads));
-  localStorage.setItem('rm_revenue', String(revenue));
-
   closeModal();
-  triggerSelectedDownload();
+  await triggerSelectedDownload();
 }
+
 async function downloadStyledPreviewAsPdf(previewId, filename, options = {}) {
   const { useA4 = false, landscape = false } = options;
   const el = document.getElementById(previewId);
   if (el && window.html2canvas && window.jspdf?.jsPDF) {
     try {
       const target = el.querySelector('.doc-styled-target') || el;
-      const canvas = await window.html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/png');
+      // Scale 1.35 + JPEG 0.72 keeps CV PDFs small (~150-450 KB) for easy email attachment
+      const canvas = await window.html2canvas(target, {
+        scale: 1.35,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      const imgData = canvas.toDataURL('image/jpeg', 0.72);
       const { jsPDF } = window.jspdf;
 
       if (useA4) {
-        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
         const pageW = doc.internal.pageSize.getWidth();
         const pageH = doc.internal.pageSize.getHeight();
-        const ratio = Math.min((pageW - 16) / canvas.width, (pageH - 16) / canvas.height);
+        const ratio = Math.min((pageW - 14) / canvas.width, (pageH - 14) / canvas.height);
         const w = canvas.width * ratio;
         const h = canvas.height * ratio;
-        doc.addImage(imgData, 'PNG', (pageW - w) / 2, 8, w, h);
+        doc.addImage(imgData, 'JPEG', (pageW - w) / 2, 7, w, h, undefined, 'FAST');
         doc.save(filename);
         return true;
       }
 
       const pxToMm = 25.4 / 96;
-      const wMm = Math.max(45, Math.min(280, (canvas.width / 2) * pxToMm));
-      const hMm = Math.max(35, Math.min(360, (canvas.height / 2) * pxToMm));
+      const wMm = Math.max(45, Math.min(280, (canvas.width / 1.35) * pxToMm));
+      const hMm = Math.max(35, Math.min(360, (canvas.height / 1.35) * pxToMm));
       const doc = new jsPDF({
         orientation: landscape || wMm > hMm ? 'landscape' : 'portrait',
         unit: 'mm',
-        format: [wMm + 8, hMm + 8]
+        format: [wMm + 8, hMm + 8],
+        compress: true
       });
-      doc.addImage(imgData, 'PNG', 4, 4, wMm, hMm);
+      doc.addImage(imgData, 'JPEG', 4, 4, wMm, hMm, undefined, 'FAST');
       doc.save(filename);
       return true;
     } catch (_) {}
   }
   return false;
 }
-
 async function generateCVPDF() {
   const name = (document.getElementById('cvName')?.value || 'CV').replace(/\s+/g, '_');
-  if (await downloadStyledPreviewAsPdf('cvPreview', `${name}_CV.pdf`, { useA4: true })) return;
-  if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
-  const { jsPDF } = window.jspdf, doc = new jsPDF(), { font: f, fontSize: sz, rgb } = getDocStyleVars('cv');
+  if (await downloadStyledPreviewAsPdf('cvPreview', `${name}_CV.pdf`, { useA4: true })) return true;
+  if (!window.jspdf?.jsPDF) return false;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ compress: true }), { font: f, fontSize: sz, rgb } = getDocStyleVars('cv');
   doc.setFont(f.pdfFont, 'normal'); doc.setFontSize(Math.max(7, Math.min(36, Math.round(sz * 0.72)))); doc.setTextColor(rgb[0], rgb[1], rgb[2]);
   doc.text(doc.splitTextToSize(`${document.getElementById('cvName')?.value || 'CV'}\n\n${document.getElementById('cvSummary')?.value || ''}`, 170), 20, 25);
   doc.save(`${name}_CV.pdf`);
+  return true;
 }
 
 async function generateCoverPDF() {
   const name = (document.getElementById('clName')?.value || document.getElementById('cvName')?.value || 'Applicant').replace(/\s+/g, '_');
-  if (await downloadStyledPreviewAsPdf('coverPreview', `${name}_Cover_Letter.pdf`, { useA4: true })) return;
-  if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
-  const { jsPDF } = window.jspdf, doc = new jsPDF(), { font: f, fontSize: sz, rgb } = getDocStyleVars('cover');
+  if (await downloadStyledPreviewAsPdf('coverPreview', `${name}_Cover_Letter.pdf`, { useA4: true })) return true;
+  if (!window.jspdf?.jsPDF) return false;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ compress: true }), { font: f, fontSize: sz, rgb } = getDocStyleVars('cover');
   doc.setFont(f.pdfFont, 'normal'); doc.setFontSize(Math.max(7, Math.min(36, Math.round(sz * 0.72)))); doc.setTextColor(rgb[0], rgb[1], rgb[2]);
   doc.text(doc.splitTextToSize(document.getElementById('clBody')?.value || buildMatchedCoverLetterText(), 170), 20, 30);
   doc.save(`${name}_Cover_Letter.pdf`);
+  return true;
 }
+
 async function generateCardPDF() {
   const name = (document.getElementById('bcName')?.value || 'Business_Card').replace(/\s+/g, '_');
-  if (await downloadStyledPreviewAsPdf('cardPreview', `${name}_Card.pdf`, { useA4: false, landscape: true })) return;
-  if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
-  const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [90, 54] }), { font: f, rgb } = getDocStyleVars('card');
+  if (await downloadStyledPreviewAsPdf('cardPreview', `${name}_Card.pdf`, { useA4: false, landscape: true })) return true;
+  if (!window.jspdf?.jsPDF) return false;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [90, 54], compress: true }), { font: f, rgb } = getDocStyleVars('card');
   doc.setFont(f.pdfFont, 'bold'); doc.setFontSize(12); doc.setTextColor(rgb[0], rgb[1], rgb[2]);
   doc.text(document.getElementById('bcName')?.value || 'Business Card', 8, 18);
   doc.save(`${name}_Card.pdf`);
+  return true;
 }
 
 async function generateLetterheadPDF() {
   const name = (document.getElementById('lhName')?.value || 'Letterhead').replace(/\s+/g, '_');
-  if (await downloadStyledPreviewAsPdf('letterheadPreview', `${name}_Letterhead.pdf`, { useA4: false })) return;
-  if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
-  const { jsPDF } = window.jspdf, doc = new jsPDF(), { font: f, rgb } = getDocStyleVars('letterhead');
+  if (await downloadStyledPreviewAsPdf('letterheadPreview', `${name}_Letterhead.pdf`, { useA4: false })) return true;
+  if (!window.jspdf?.jsPDF) return false;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ compress: true }), { font: f, rgb } = getDocStyleVars('letterhead');
   doc.setFont(f.pdfFont, 'bold'); doc.setFontSize(16); doc.setTextColor(rgb[0], rgb[1], rgb[2]);
   doc.text(document.getElementById('lhName')?.value || 'Letterhead', 20, 25);
   doc.save(`${name}_Letterhead.pdf`);
+  return true;
 }
 
 function deliverCatalogPdf(item, fallbackName) {
-  if (item?.fileDataUrl) {
+  if (!item) return false;
+  if (item.fileDataUrl) {
     const a = document.createElement('a');
     a.href = item.fileDataUrl;
     a.download = item.fileName || `${(item.title || fallbackName).replace(/\s+/g, '_')}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    return;
+    return true;
   }
-  if (!window.jspdf?.jsPDF) return alert('PDF library not loaded.');
-  const { jsPDF } = window.jspdf, doc = new jsPDF();
+  if (!window.jspdf?.jsPDF) return false;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ compress: true });
   doc.setFontSize(18);
-  doc.text(item?.title || fallbackName, 20, 30);
+  doc.text(item.title || fallbackName, 20, 30);
   doc.setFontSize(11);
-  if (item?.desc) doc.text(doc.splitTextToSize(item.desc, 170), 20, 44);
-  doc.save(`${(item?.title || fallbackName).replace(/\s+/g, '_')}.pdf`);
+  if (item.desc) doc.text(doc.splitTextToSize(item.desc, 170), 20, 44);
+  doc.save(`${(item.title || fallbackName).replace(/\s+/g, '_')}.pdf`);
+  return true;
 }
 
 let activeAnnouncement = localStorage.getItem('rm_announcement') || 'Special Client Offer: Bundle CV + Cover Letter for great value!';
@@ -774,7 +957,11 @@ function logoutAdmin() { isAdmin = false; document.getElementById('adminLogin').
 function renderAdminDashboard() {
   const dash = document.getElementById('adminDashboard');
   if (!dash) return;
-  dash.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;"><h3>ResumeMint Admin</h3><button type="button" class="btn danger small" onclick="logoutAdmin()">Logout</button></div><div class="admin-stats"><div class="stat-card"><div class="number" id="liveVisitorsStat">${liveVisitors}</div><div class="label">Live Visitors</div></div><div class="stat-card"><div class="number" id="totalTrafficStat">${traffic}</div><div class="label">Total Visits</div></div><div class="stat-card"><div class="number">KES ${revenue}</div><div class="label">Revenue</div></div><div class="stat-card"><div class="number">${downloads}</div><div class="label">Downloads</div></div><div class="stat-card"><div class="number">${validCodes.length}</div><div class="label">Active Codes</div></div></div><div class="admin-panel"><h3><i class="fas fa-cloud-upload-alt"></i> Upload & Price eBooks, Study Centre & Magazine</h3><div class="form-row"><div class="form-group"><label>Category</label><select id="admCat"><option value="ebook">eBooks</option><option value="study">Study Centre (Notes & Lesson Plans)</option><option value="magazine">Magazine</option></select></div><div class="form-group"><label>Audience / Tag</label><input type="text" id="admAudience" placeholder="e.g. Students, Teachers, Readers"></div></div><div class="form-row"><div class="form-group"><label>Title</label><input type="text" id="admTitle" placeholder="Enter book, lesson plan, or magazine title"></div><div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="admPrice" value="50" min="0"></div></div><div class="form-group"><label>Description</label><input type="text" id="admDesc" placeholder="Short description of the material"></div><div class="form-group"><label>PDF File (Optional)</label><input type="file" id="admFile" accept=".pdf,application/pdf"></div><button type="button" class="btn primary" onclick="addCatalogItem()"><i class="fas fa-upload"></i> Publish Item</button><div class="code-list">${studyMaterials.map((s) => `<div class="code-item"><span><strong>[Study]</strong> ${s.title} (${s.audience || 'General'}) – KES ${getStudyPrice(s)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('study',${s.id})">Delete</button></div>`).join('')}${magazineItems.map((m) => `<div class="code-item"><span><strong>[Magazine]</strong> ${m.title} (${m.audience || 'Readers'}) – KES ${getMagazinePrice(m)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('magazine',${m.id})">Delete</button></div>`).join('')}${customEbooks.map((e) => `<div class="code-item"><span><strong>[eBook]</strong> ${e.title} – KES ${getEbookPrice(e)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('ebook',${e.id})">Delete</button></div>`).join('')}</div></div><div class="admin-panel"><h3><i class="fas fa-tags"></i> Default Pricing Controls (KES)</h3><div class="form-row"><div class="form-group"><label>Single Document</label><input type="number" id="admSinglePrice" value="${singleDocPrice}" min="1"></div><div class="form-group"><label>CV + Cover Bundle</label><input type="number" id="admBundlePrice" value="${bundleDocPrice}" min="1"></div></div><div class="form-group"><label>eBook Base Price</label><input type="number" id="admEbookPrice" value="${ebookBasePrice}" min="1"></div><button type="button" class="btn success" onclick="saveAdminPricing()"><i class="fas fa-save"></i> Save Prices</button></div><div class="admin-panel"><h3><i class="fas fa-bullhorn"></i> Announcement Banner</h3><div class="form-row"><div class="form-group"><label>Offer Tag</label><input type="text" id="admOfferTag" value="${activeOfferTag}"></div><div class="form-group"><label>Animation</label><select id="admAnnAnim"><option value="anim-bounce" ${activeAnnAnim === 'anim-bounce' ? 'selected' : ''}>Bounce & Glow</option><option value="anim-none" ${activeAnnAnim === 'anim-none' ? 'selected' : ''}>Calm Glow</option></select></div></div><div class="form-group"><label>Font</label><select id="admAnnFont"><option value="'Inter', sans-serif" ${activeAnnFont.includes('Inter') ? 'selected' : ''}>Inter</option><option value="'Lora', Georgia, serif" ${activeAnnFont.includes('Lora') ? 'selected' : ''}>Lora</option><option value="'Playfair Display', Georgia, serif" ${activeAnnFont.includes('Playfair') ? 'selected' : ''}>Playfair Display</option><option value="'Courier New', monospace" ${activeAnnFont.includes('Courier') ? 'selected' : ''}>Courier New</option></select></div><div class="form-group"><label>Message</label><input type="text" id="annInput" value="${activeAnnouncement}"></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn primary" onclick="saveAnnouncement()">Publish Banner</button><button type="button" class="btn outline" onclick="clearAnnouncement()">Hide Banner</button></div><div class="admin-promo-preview" style="font-family:${activeAnnFont};"><span class="offer-pill">${activeOfferTag || 'OFFER'}</span><span style="margin-left:8px;">${activeAnnouncement || 'No active announcement'}</span></div></div><div class="admin-panel"><h3><i class="fas fa-key"></i> Access Codes</h3><div style="display:flex;gap:10px;flex-wrap:wrap;"><input type="text" id="newCodeInput" placeholder="Custom code" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--bg-light);border-radius:10px;color:white;text-transform:uppercase;"><button type="button" class="btn success" onclick="addMpesaCode()">Add</button><button type="button" class="btn outline" onclick="generateRandomCode()">Random Code</button></div><div class="code-list">${validCodes.map((c) => `<div class="code-item"><span>${c}</span><button type="button" class="btn danger small" onclick="removeMpesaCode('${c}')">Delete</button></div>`).join('')}</div></div><div class="admin-panel"><h3><i class="fas fa-lock"></i> Change Admin Password</h3><div style="display:flex;gap:10px;flex-wrap:wrap;"><input type="password" id="newAdminPass" placeholder="New password" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--bg-light);border-radius:10px;color:white;"><button type="button" class="btn primary" onclick="changeAdminPassword()">Update</button></div></div>`;
+  const syncStatus = CLOUD_SYNC_URL ? 'Cloud Sync Active (Visible to Everyone)' : 'Local Device Only (Add CLOUD_SYNC_URL for Everyone)';
+  const failRows = failedDownloadLogs.length
+    ? failedDownloadLogs.slice(0, 8).map((f) => `<div class="code-item"><span><strong>[Failed]</strong> ${f.type} | Code: ${f.code} — ${f.reason}</span><span>${f.time}</span></div>`).join('')
+    : `<p style="color:var(--text-muted);font-size:0.86rem;">No unsuccessful downloads recorded yet.</p>`;
+  dash.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:10px;flex-wrap:wrap;"><h3>ResumeMint Admin</h3><button type="button" class="btn danger small" onclick="logoutAdmin()">Logout</button></div><div class="admin-stats"><div class="stat-card"><div class="number" id="liveVisitorsStat">${liveVisitors}</div><div class="label">Live Visitors</div></div><div class="stat-card"><div class="number" id="totalTrafficStat">${traffic}</div><div class="label">Total Visits</div></div><div class="stat-card"><div class="number">${successfulDownloads}</div><div class="label">Successful Downloads</div></div><div class="stat-card"><div class="number fail-num">${failedDownloads}</div><div class="label">Unsuccessful Downloads</div></div><div class="stat-card"><div class="number">KES ${revenue}</div><div class="label">Revenue</div></div><div class="stat-card"><div class="number">${validCodes.length}</div><div class="label">Active Codes</div></div></div><div class="admin-panel"><h3><i class="fas fa-exclamation-triangle" style="color:var(--danger);"></i> Unsuccessful Download Log</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Tracks invalid/used code attempts or failed PDF exports so you can spot issues early.</p><div class="code-list">${failRows}</div></div><div class="admin-panel"><h3><i class="fas fa-cloud-upload-alt"></i> Upload & Price eBooks, Study Centre & Magazine</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">Status: <strong>${syncStatus}</strong></p><div class="form-row"><div class="form-group"><label>Category</label><select id="admCat"><option value="ebook">eBooks</option><option value="study">Study Centre (Notes & Lesson Plans)</option><option value="magazine">Magazine</option></select></div><div class="form-group"><label>Audience / Tag</label><input type="text" id="admAudience" placeholder="e.g. Students, Teachers, Readers"></div></div><div class="form-row"><div class="form-group"><label>Title</label><input type="text" id="admTitle" placeholder="Enter book, lesson plan, or magazine title"></div><div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="admPrice" value="50" min="0"></div></div><div class="form-group"><label>Description</label><input type="text" id="admDesc" placeholder="Short description of the material"></div><div class="form-group"><label>PDF File (Optional, under 900 KB for cloud sync)</label><input type="file" id="admFile" accept=".pdf,application/pdf"></div><button type="button" class="btn primary" onclick="addCatalogItem()"><i class="fas fa-upload"></i> Publish Item</button><div class="code-list">${studyMaterials.map((s) => `<div class="code-item"><span><strong>[Study]</strong> ${s.title} (${s.audience || 'General'}) – KES ${getStudyPrice(s)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('study',${s.id})">Delete</button></div>`).join('')}${magazineItems.map((m) => `<div class="code-item"><span><strong>[Magazine]</strong> ${m.title} (${m.audience || 'Readers'}) – KES ${getMagazinePrice(m)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('magazine',${m.id})">Delete</button></div>`).join('')}${customEbooks.map((e) => `<div class="code-item"><span><strong>[eBook]</strong> ${e.title} – KES ${getEbookPrice(e)}</span><button type="button" class="btn danger small" onclick="deleteCatalogItem('ebook',${e.id})">Delete</button></div>`).join('')}</div></div><div class="admin-panel"><h3><i class="fas fa-tags"></i> Default Pricing Controls (KES)</h3><div class="form-row"><div class="form-group"><label>Single Document</label><input type="number" id="admSinglePrice" value="${singleDocPrice}" min="1"></div><div class="form-group"><label>CV + Cover Bundle</label><input type="number" id="admBundlePrice" value="${bundleDocPrice}" min="1"></div></div><div class="form-group"><label>eBook Base Price</label><input type="number" id="admEbookPrice" value="${ebookBasePrice}" min="1"></div><button type="button" class="btn success" onclick="saveAdminPricing()"><i class="fas fa-save"></i> Save Prices</button></div><div class="admin-panel"><h3><i class="fas fa-bullhorn"></i> Announcement Banner</h3><div class="form-row"><div class="form-group"><label>Offer Tag</label><input type="text" id="admOfferTag" value="${activeOfferTag}"></div><div class="form-group"><label>Animation</label><select id="admAnnAnim"><option value="anim-bounce" ${activeAnnAnim === 'anim-bounce' ? 'selected' : ''}>Bounce & Glow</option><option value="anim-none" ${activeAnnAnim === 'anim-none' ? 'selected' : ''}>Calm Glow</option></select></div></div><div class="form-group"><label>Font</label><select id="admAnnFont"><option value="'Inter', sans-serif" ${activeAnnFont.includes('Inter') ? 'selected' : ''}>Inter</option><option value="'Lora', Georgia, serif" ${activeAnnFont.includes('Lora') ? 'selected' : ''}>Lora</option><option value="'Playfair Display', Georgia, serif" ${activeAnnFont.includes('Playfair') ? 'selected' : ''}>Playfair Display</option><option value="'Courier New', monospace" ${activeAnnFont.includes('Courier') ? 'selected' : ''}>Courier New</option></select></div><div class="form-group"><label>Message</label><input type="text" id="annInput" value="${activeAnnouncement}"></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn primary" onclick="saveAnnouncement()">Publish Banner</button><button type="button" class="btn outline" onclick="clearAnnouncement()">Hide Banner</button></div><div class="admin-promo-preview" style="font-family:${activeAnnFont};"><span class="offer-pill">${activeOfferTag || 'OFFER'}</span><span style="margin-left:8px;">${activeAnnouncement || 'No active announcement'}</span></div></div><div class="admin-panel"><h3><i class="fas fa-key"></i> Access Codes</h3><div style="display:flex;gap:10px;flex-wrap:wrap;"><input type="text" id="newCodeInput" placeholder="Custom code" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--bg-light);border-radius:10px;color:white;text-transform:uppercase;"><button type="button" class="btn success" onclick="addMpesaCode()">Add</button><button type="button" class="btn outline" onclick="generateRandomCode()">Random Code</button></div><div class="code-list">${validCodes.map((c) => `<div class="code-item"><span>${c}</span><button type="button" class="btn danger small" onclick="removeMpesaCode('${c}')">Delete</button></div>`).join('')}</div></div><div class="admin-panel"><h3><i class="fas fa-lock"></i> Change Admin Password</h3><div style="display:flex;gap:10px;flex-wrap:wrap;"><input type="password" id="newAdminPass" placeholder="New password" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--bg-light);border-radius:10px;color:white;"><button type="button" class="btn primary" onclick="changeAdminPassword()">Update</button></div></div>`;
   refreshLiveVisitors();
 }
 function addCatalogItem() {
@@ -787,28 +974,34 @@ function addCatalogItem() {
   const file = document.getElementById('admFile')?.files?.[0];
   if (!title) return alert('Enter a title.');
 
-  const commitItem = (fileDataUrl = '', fileName = '') => {
+  const commitItem = async (fileDataUrl = '', fileName = '') => {
     const rec = { id: Date.now(), title, audience, desc, price, icon: cat === 'study' ? 'fa-graduation-cap' : cat === 'magazine' ? 'fa-newspaper' : 'fa-file-pdf', fileDataUrl, fileName };
     if (cat === 'study') { studyMaterials.unshift(rec); localStorage.setItem('rm_study_materials', JSON.stringify(studyMaterials)); }
     else if (cat === 'magazine') { magazineItems.unshift(rec); localStorage.setItem('rm_magazine_items', JSON.stringify(magazineItems)); }
     else { customEbooks.unshift(rec); localStorage.setItem('rm_custom_ebooks', JSON.stringify(customEbooks)); }
+    await pushSharedCatalogToCloud();
     renderEbooks(); renderStudyCentre(); renderMagazine(); renderAdminDashboard();
     alert('Item published!');
   };
 
   if (!file) return commitItem('', '');
-  if (file.size > 1.5 * 1024 * 1024) return alert('Choose a PDF under 1.5 MB.');
+  const maxBytes = CLOUD_SYNC_URL ? 900 * 1024 : 1.5 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    return alert(CLOUD_SYNC_URL ? 'Choose a PDF under 900 KB so cloud sync succeeds for all users.' : 'Choose a PDF under 1.5 MB.');
+  }
   const reader = new FileReader();
   reader.onload = () => commitItem(reader.result, file.name);
   reader.readAsDataURL(file);
 }
 
-function deleteCatalogItem(cat, id) {
+async function deleteCatalogItem(cat, id) {
   if (cat === 'study') { studyMaterials = studyMaterials.filter((x) => x.id !== id); localStorage.setItem('rm_study_materials', JSON.stringify(studyMaterials)); }
   else if (cat === 'magazine') { magazineItems = magazineItems.filter((x) => x.id !== id); localStorage.setItem('rm_magazine_items', JSON.stringify(magazineItems)); }
   else { customEbooks = customEbooks.filter((x) => x.id !== id); localStorage.setItem('rm_custom_ebooks', JSON.stringify(customEbooks)); }
+  await pushSharedCatalogToCloud();
   renderEbooks(); renderStudyCentre(); renderMagazine(); renderAdminDashboard();
 }
+
 function saveAdminPricing() {
   const s = parseInt(document.getElementById('admSinglePrice')?.value || '', 10), b = parseInt(document.getElementById('admBundlePrice')?.value || '', 10), e = parseInt(document.getElementById('admEbookPrice')?.value || '', 10);
   if (s > 0) { singleDocPrice = s; localStorage.setItem('rm_single_price', String(s)); }
@@ -864,7 +1057,6 @@ function showAnnouncement() {
     bar.innerHTML = `<span class="offer-pill">${activeOfferTag || 'OFFER'}</span><span class="ann-text">${activeAnnouncement}</span><span class="close-ann" onclick="document.getElementById('announcementBar').style.display='none'">&times;</span>`;
   } else bar.style.display = 'none';
 }
-
 function changeAdminPassword() {
   const inp = document.getElementById('newAdminPass'), p = (inp?.value || '').trim();
   if (p.length < 4) return alert('Min 4 characters');
