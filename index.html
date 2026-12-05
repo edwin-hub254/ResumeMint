@@ -28,7 +28,7 @@
       <a href="#billing" class="nav-link">Billing</a>
       <a href="#admin" class="nav-link admin-link" title="Admin Panel" aria-label="Admin Panel">🔒</a>
     </div>
-    <div class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu"><i class="fas fa-bars"></i></button>
   </nav>
 
   <main id="app">
@@ -52,13 +52,14 @@
         </div>
       </div>
       <div class="features">
-        <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, optional photo dropdown & referees</p></div>
+        <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, photo dropdown options & referees</p></div>
         <div class="feature-card"><i class="fas fa-paperclip"></i><h3>Email-Friendly PDFs</h3><p>Compressed output sized cleanly for job applications and email attachments</p></div>
         <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter code to download</p></div>
       </div>
     </section>
+
     <section id="cv" class="section">
-      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Modern interview-ready layouts with optional photo dropdown, color dot, font & size (1–50)</p></div>
+      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Modern interview-ready layouts with photo dropdown, referees, color dot, font & size (1–50)</p></div>
       <div class="doc-customizer" data-doc-type="cv">
         <div class="color-dot-strip" role="group" aria-label="CV theme color dots">
           <button type="button" class="dot-btn" data-color="#111827" style="background:#111827" title="Charcoal"></button>
@@ -86,27 +87,14 @@
               <option value="classic-serif">Classic Formal</option>
             </select>
           </div>
-          <div class="custom-field">
-            <label for="cvFontFamily">Font</label>
-            <select id="cvFontFamily" class="doc-font-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="cvFontSize">Size (1–50)</label>
-            <select id="cvFontSize" class="doc-size-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="cvAccentColor">Theme Color</label>
-            <input type="color" id="cvAccentColor" class="doc-accent-picker" value="#0f766e" />
-          </div>
-          <div class="custom-field">
-            <label for="cvTextColor">Text Color</label>
-            <input type="color" id="cvTextColor" class="doc-text-picker" value="#1e293b" />
-          </div>
+          <div class="custom-field"><label for="cvFontFamily">Font</label><select id="cvFontFamily" class="doc-font-select"></select></div>
+          <div class="custom-field"><label for="cvFontSize">Size (1–50)</label><select id="cvFontSize" class="doc-size-select"></select></div>
+          <div class="custom-field"><label for="cvAccentColor">Theme Color</label><input type="color" id="cvAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
+          <div class="custom-field"><label for="cvTextColor">Text Color</label><input type="color" id="cvTextColor" class="doc-text-picker" value="#1e293b" /></div>
         </div>
       </div>
       <div class="builder-container" id="cvBuilder"></div>
     </section>
-
     <section id="cover" class="section">
       <div class="section-header"><h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2><p>Customize layout, color dot, font, size (1–50), and text color</p></div>
       <div class="doc-customizer" data-doc-type="cover">
@@ -129,28 +117,17 @@
               <option value="classic-serif">Classic Formal</option>
             </select>
           </div>
-          <div class="custom-field">
-            <label for="coverFontFamily">Font</label>
-            <select id="coverFontFamily" class="doc-font-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="coverFontSize">Size (1–50)</label>
-            <select id="coverFontSize" class="doc-size-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="coverAccentColor">Theme Color</label>
-            <input type="color" id="coverAccentColor" class="doc-accent-picker" value="#0f766e" />
-          </div>
-          <div class="custom-field">
-            <label for="coverTextColor">Text Color</label>
-            <input type="color" id="coverTextColor" class="doc-text-picker" value="#1e293b" />
-          </div>
+          <div class="custom-field"><label for="coverFontFamily">Font</label><select id="coverFontFamily" class="doc-font-select"></select></div>
+          <div class="custom-field"><label for="coverFontSize">Size (1–50)</label><select id="coverFontSize" class="doc-size-select"></select></div>
+          <div class="custom-field"><label for="coverAccentColor">Theme Color</label><input type="color" id="coverAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
+          <div class="custom-field"><label for="coverTextColor">Text Color</label><input type="color" id="coverTextColor" class="doc-text-picker" value="#1e293b" /></div>
         </div>
       </div>
       <div id="coverBuilder"></div>
     </section>
+
     <section id="card" class="section">
-      <div class="section-header"><h2><i class="fas fa-id-card"></i> Business Card Builder</h2><p>Pick a card style, color dot, font, size (1–50), and text color</p></div>
+      <div class="section-header"><h2><i class="fas fa-id-card"></i> Business Card Builder</h2><p>Original business card size — pick a style, color dot, font, size (1–50), and text color</p></div>
       <div class="doc-customizer" data-doc-type="card">
         <div class="color-dot-strip" role="group" aria-label="Business card color dots">
           <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
@@ -170,22 +147,10 @@
               <option value="clean-modern">Clean Bordered</option>
             </select>
           </div>
-          <div class="custom-field">
-            <label for="cardFontFamily">Font</label>
-            <select id="cardFontFamily" class="doc-font-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="cardFontSize">Size (1–50)</label>
-            <select id="cardFontSize" class="doc-size-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="cardAccentColor">Theme Color</label>
-            <input type="color" id="cardAccentColor" class="doc-accent-picker" value="#0f766e" />
-          </div>
-          <div class="custom-field">
-            <label for="cardTextColor">Text Color</label>
-            <input type="color" id="cardTextColor" class="doc-text-picker" value="#1e293b" />
-          </div>
+          <div class="custom-field"><label for="cardFontFamily">Font</label><select id="cardFontFamily" class="doc-font-select"></select></div>
+          <div class="custom-field"><label for="cardFontSize">Size (1–50)</label><select id="cardFontSize" class="doc-size-select"></select></div>
+          <div class="custom-field"><label for="cardAccentColor">Theme Color</label><input type="color" id="cardAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
+          <div class="custom-field"><label for="cardTextColor">Text Color</label><input type="color" id="cardTextColor" class="doc-text-picker" value="#1e293b" /></div>
         </div>
       </div>
       <div id="cardBuilder"></div>
@@ -212,38 +177,29 @@
               <option value="clean-modern">Classic Underline</option>
             </select>
           </div>
-          <div class="custom-field">
-            <label for="letterheadFontFamily">Font</label>
-            <select id="letterheadFontFamily" class="doc-font-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="letterheadFontSize">Size (1–50)</label>
-            <select id="letterheadFontSize" class="doc-size-select"></select>
-          </div>
-          <div class="custom-field">
-            <label for="letterheadAccentColor">Theme Color</label>
-            <input type="color" id="letterheadAccentColor" class="doc-accent-picker" value="#0f766e" />
-          </div>
-          <div class="custom-field">
-            <label for="letterheadTextColor">Text Color</label>
-            <input type="color" id="letterheadTextColor" class="doc-text-picker" value="#1e293b" />
-          </div>
+          <div class="custom-field"><label for="letterheadFontFamily">Font</label><select id="letterheadFontFamily" class="doc-font-select"></select></div>
+          <div class="custom-field"><label for="letterheadFontSize">Size (1–50)</label><select id="letterheadFontSize" class="doc-size-select"></select></div>
+          <div class="custom-field"><label for="letterheadAccentColor">Theme Color</label><input type="color" id="letterheadAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
+          <div class="custom-field"><label for="letterheadTextColor">Text Color</label><input type="color" id="letterheadTextColor" class="doc-text-picker" value="#1e293b" /></div>
         </div>
       </div>
       <div id="letterheadBuilder"></div>
     </section>
     <section id="ebooks" class="section">
       <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium eBooks</h2><p>Search by title or pay via M-Pesa to unlock instant PDF downloads</p></div>
+      <div class="form-group"><input type="text" id="ebooksSearch" placeholder="Search eBooks by title or tag..." oninput="renderCatalogGrid('ebooks', 'ebooksGrid', this.value)" /></div>
       <div class="ebooks-grid" id="ebooksGrid"></div>
     </section>
 
     <section id="study" class="section">
       <div class="section-header"><h2><i class="fas fa-graduation-cap"></i> Study Centre</h2><p>Study notes, revision guides, and lesson plans for students and teachers</p></div>
+      <div class="form-group"><input type="text" id="studySearch" placeholder="Search study materials by title or tag..." oninput="renderCatalogGrid('study', 'studyGrid', this.value)" /></div>
       <div class="ebooks-grid" id="studyGrid"></div>
     </section>
 
     <section id="magazine" class="section">
       <div class="section-header"><h2><i class="fas fa-newspaper"></i> Magazine</h2><p>Featured articles, career insights, and digital issues</p></div>
+      <div class="form-group"><input type="text" id="magazineSearch" placeholder="Search magazine issues by title or tag..." oninput="renderCatalogGrid('magazine', 'magazineGrid', this.value)" /></div>
       <div class="ebooks-grid" id="magazineGrid"></div>
     </section>
 
@@ -279,6 +235,7 @@
   </div>
 
   <div class="announcement-bar" id="announcementBar" style="display:none;"></div>
+  <a href="https://wa.me/254703592418" target="_blank" rel="noopener" class="whatsapp-float" title="Chat on WhatsApp" aria-label="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
   <script src="main.js"></script>
 </body>
 </html>
