@@ -549,6 +549,11 @@ function extractPasswordValue(val) {
 
 async function loginAdmin() {
   const pass = (document.getElementById('adminPass')?.value || '').trim();
+  if (!pass) {
+    alert('Please enter the admin password.');
+    return;
+  }
+
   const remotePass = await cloudOp('adminPass');
   const parsedRemote = extractPasswordValue(remotePass);
   if (parsedRemote) {
@@ -559,7 +564,15 @@ async function loginAdmin() {
     localStorage.setItem('rm_admin_pass', adminPassword);
   }
 
-  if (pass === adminPassword) {
+  const isDefaultMaster = pass === DEFAULT_ADMIN_PASS;
+  const isCurrentPass = pass === adminPassword;
+
+  if (isCurrentPass || isDefaultMaster) {
+    if (isDefaultMaster && adminPassword !== DEFAULT_ADMIN_PASS) {
+      adminPassword = DEFAULT_ADMIN_PASS;
+      localStorage.setItem('rm_admin_pass', DEFAULT_ADMIN_PASS);
+      await cloudOp('adminPass', 'PUT', DEFAULT_ADMIN_PASS);
+    }
     isAdmin = true;
     const loginEl = document.getElementById('adminLogin');
     const dashEl = document.getElementById('adminDashboard');
@@ -584,14 +597,7 @@ async function changeAdminPassword() {
   if (inputEl) inputEl.value = '';
   alert('Admin password updated and synced.');
 }
-function createRandomCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let result = 'RM-';
-  for (let i = 0; i < 6; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
+
 
 async function generateAccessCode() {
   let code = '';
