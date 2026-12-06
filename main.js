@@ -28,6 +28,8 @@ let successfulDownloads = JSON.parse(localStorage.getItem('rm_success_downloads'
 let failedDownloads = JSON.parse(localStorage.getItem('rm_failed_downloads') || '0');
 let failedLogs = JSON.parse(localStorage.getItem('rm_failed_logs') || '[]');
 let isAdmin = false;
+let adminPassword = localStorage.getItem('rm_admin_pass') || 'Edwin@1990';
+
 
 const FONT_OPTIONS = [
   'Inter', 'Lora', 'Playfair Display', 'Merriweather', 'Poppins', 'Roboto',
@@ -43,20 +45,44 @@ let sharedCatalog = JSON.parse(localStorage.getItem('rm_shared_catalog') || 'nul
 };
 
 async function cloudOp(path, method = 'GET', payload = null) {
-  if (!CLOUD_SYNC_URL) return null;
-  const base = CLOUD_SYNC_URL.replace(/\/$/, '');
+  if (!CLOUD_SYNC_URL) {
+    console.warn('[cloudOp] CLOUD_SYNC_URL is not set.');
+    return null;
+  }
+
+  const base = CLOUD_SYNC_URL.replace(/\/+$/, '');
+  const cleanPath = String(path).replace(/^\/+|\/+$/g, '');
+  const url = `${base}/sync/${cleanPath}.json`;
+
   const opts = { method };
-  if (payload !== null) {
+  if (payload !== null && payload !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(payload);
   }
+
   try {
-    const res = await fetch(base + '/sync/' + path + '.json', opts);
-    return res.ok ? res.json() : null;
-  } catch (_) {
+    const res = await fetch(url, opts);
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error(`[cloudOp] ${method} ${url} failed (${res.status}):`, errText);
+      return null;
+    }
+
+    const text = await res.text();
+    if (!text) return null;
+
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      // Return raw string if response isn't valid JSON
+      return text;
+    }
+  } catch (err) {
+    console.error(`[cloudOp] Network error on ${method} ${url}:`, err);
     return null;
   }
 }
+
 
 function renderAnnouncement() {
   const bar = document.getElementById('announcementBar');
