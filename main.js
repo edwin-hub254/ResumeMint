@@ -7,153 +7,73 @@ const DEFAULT_ADMIN_PASS = 'Edwin@1990';
 const CLOUD_SYNC_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
 const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
 
-let singleDocPrice = JSON.parse(localStorage.getItem('rm_single_price') || String(DEFAULT_SINGLE_PRICE));
-let bundleDocPrice = JSON.parse(localStorage.getItem('rm_bundle_price') || String(DEFAULT_BUNDLE_PRICE));
-let ebookBasePrice = JSON.parse(localStorage.getItem('rm_ebook_price') || String(DEFAULT_EBOOK_PRICE));
-let studyBasePrice = JSON.parse(localStorage.getItem('rm_study_price') || String(DEFAULT_STUDY_PRICE));
-let magBasePrice = JSON.parse(localStorage.getItem('rm_mag_price') || String(DEFAULT_MAG_PRICE));
+function safeJsonParse(raw, fallback) {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed === null || parsed === undefined ? fallback : parsed;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+let singleDocPrice = Number(safeJsonParse(localStorage.getItem('rm_single_price'), DEFAULT_SINGLE_PRICE)) || DEFAULT_SINGLE_PRICE;
+let bundleDocPrice = Number(safeJsonParse(localStorage.getItem('rm_bundle_price'), DEFAULT_BUNDLE_PRICE)) || DEFAULT_BUNDLE_PRICE;
+let ebookBasePrice = Number(safeJsonParse(localStorage.getItem('rm_ebook_price'), DEFAULT_EBOOK_PRICE)) || DEFAULT_EBOOK_PRICE;
+let studyBasePrice = Number(safeJsonParse(localStorage.getItem('rm_study_price'), DEFAULT_STUDY_PRICE)) || DEFAULT_STUDY_PRICE;
+let magBasePrice = Number(safeJsonParse(localStorage.getItem('rm_mag_price'), DEFAULT_MAG_PRICE)) || DEFAULT_MAG_PRICE;
 let announcementText = localStorage.getItem('rm_announcement') || '';
-let adminPassword = localStorage.getItem('rm_admin_pass') || DEFAULT_ADMIN_PASS;
+let adminPassword = (localStorage.getItem('rm_admin_pass') || DEFAULT_ADMIN_PASS).trim() || DEFAULT_ADMIN_PASS;
+let isAdmin = false;
 
 let currentDownloadType = null;
 let currentEbookId = null;
 let currentStudyId = null;
 let currentMagazineId = null;
 
-let validCodes = JSON.parse(localStorage.getItem('rm_codes') || '[]');
-let usedCodes = JSON.parse(localStorage.getItem('rm_used_codes') || '[]');
-let downloads = JSON.parse(localStorage.getItem('rm_downloads') || '0');
-let revenue = JSON.parse(localStorage.getItem('rm_revenue') || '0');
-let successfulDownloads = JSON.parse(localStorage.getItem('rm_success_downloads') || '0');
-let failedDownloads = JSON.parse(localStorage.getItem('rm_failed_downloads') || '0');
-let failedLogs = JSON.parse(localStorage.getItem('rm_failed_logs') || '[]');
-let isAdmin = false;
-let adminPassword = localStorage.getItem('rm_admin_pass') || 'Edwin@1990';
+let validCodes = safeJsonParse(localStorage.getItem('rm_codes'), []);
+let usedCodes = safeJsonParse(localStorage.getItem('rm_used_codes'), []);
+let downloads = Number(safeJsonParse(localStorage.getItem('rm_downloads'), 0)) || 0;
+let revenue = Number(safeJsonParse(localStorage.getItem('rm_revenue'), 0)) || 0;
+let successfulDownloads = Number(safeJsonParse(localStorage.getItem('rm_success_downloads'), 0)) || 0;
+let failedDownloads = Number(safeJsonParse(localStorage.getItem('rm_failed_downloads'), 0)) || 0;
+let failedLogs = safeJsonParse(localStorage.getItem('rm_failed_logs'), []);
 
+function normalizeCatalog(raw) {
+  const base = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ebooks: Array.isArray(base.ebooks) ? base.ebooks : [],
+    study: Array.isArray(base.study) ? base.study : [],
+    magazine: Array.isArray(base.magazine) ? base.magazine : []
+  };
+}
 
-const FONT_OPTIONS = [
-  'Inter', 'Lora', 'Playfair Display', 'Merriweather', 'Poppins', 'Roboto',
-  'Montserrat', 'Open Sans', 'Source Serif 4', 'Raleway', 'Oswald', 'PT Serif',
-  'Libre Baskerville', 'Nunito', 'Ubuntu', 'Rubik', 'Work Sans', 'DM Sans',
-  'JetBrains Mono', 'Source Code Pro'
-];
-
-let sharedCatalog = JSON.parse(localStorage.getItem('rm_shared_catalog') || 'null') || {
-  ebooks: [],
-  study: [],
-  magazine: []
-};
+let sharedCatalog = normalizeCatalog(safeJsonParse(localStorage.getItem('rm_shared_catalog'), null));
 
 async function cloudOp(path, method = 'GET', payload = null) {
-  if (!CLOUD_SYNC_URL) {
-    console.warn('[cloudOp] CLOUD_SYNC_URL is not set.');
-    return null;
-  }
-
+  if (!CLOUD_SYNC_URL) return null;
   const base = CLOUD_SYNC_URL.replace(/\/+$/, '');
-  const cleanPath = String(path).replace(/^\/+|\/+$/g, '');
+  const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
+  if (!cleanPath) return null;
   const url = `${base}/sync/${cleanPath}.json`;
-
   const opts = { method };
   if (payload !== null && payload !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(payload);
   }
-
   try {
     const res = await fetch(url, opts);
     if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.error(`[cloudOp] ${method} ${url} failed (${res.status}):`, errText);
+      console.warn(`[cloudOp] ${method} ${url} returned ${res.status}`);
       return null;
     }
-
     const text = await res.text();
     if (!text) return null;
-
-    try {
-      return JSON.parse(text);
-    } catch (_) {
-      // Return raw string if response isn't valid JSON
-      return text;
-    }
+    return safeJsonParse(text, text);
   } catch (err) {
-    console.error(`[cloudOp] Network error on ${method} ${url}:`, err);
+    console.warn(`[cloudOp] ${method} ${url} failed:`, err);
     return null;
   }
 }
-
-
-function renderAnnouncement() {
-  const bar = document.getElementById('announcementBar');
-  if (!bar) return;
-  if (announcementText && announcementText.trim()) {
-    bar.textContent = announcementText.trim();
-    bar.style.display = 'block';
-  } else {
-    bar.style.display = 'none';
-  }
-}
-
-function renderAllCatalogGrids() {
-  renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
-  renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
-  renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-}
-
-async function syncSharedCatalogFromCloud() {
-  const remote = await cloudOp('sharedCatalog');
-  if (remote && typeof remote === 'object') {
-    sharedCatalog = {
-      ebooks: Array.isArray(remote.ebooks) ? remote.ebooks : [],
-      study: Array.isArray(remote.study) ? remote.study : [],
-      magazine: Array.isArray(remote.magazine) ? remote.magazine : []
-    };
-    localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
-    renderAllCatalogGrids();
-  }
-}
-
-async function saveSharedCatalogToCloud() {
-  localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
-  renderAllCatalogGrids();
-  await cloudOp('sharedCatalog', 'PUT', sharedCatalog);
-}
-
-async function syncTrafficAndPresence() {
-  const visits = Number(localStorage.getItem('rm_visits') || '0') + 1;
-  localStorage.setItem('rm_visits', String(visits));
-  const remote = await cloudOp('stats');
-  const nextVisits = Math.max(visits, Number(remote?.visits || 0) + 1);
-  localStorage.setItem('rm_visits', String(nextVisits));
-  await cloudOp('stats', 'PUT', { visits: nextVisits, updatedAt: Date.now() });
-}
-function showSection(id) {
-  document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
-  const target = document.getElementById(id);
-  if (target) target.classList.add('active');
-  document.querySelectorAll('.nav-link').forEach((a) => {
-    a.classList.toggle('active', a.getAttribute('href') === '#' + id);
-  });
-  const navLinks = document.getElementById('navLinks');
-  if (navLinks) navLinks.classList.remove('open');
-  if (id === 'ebooks') {
-    syncSharedCatalogFromCloud();
-    renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
-  }
-  if (id === 'study') {
-    syncSharedCatalogFromCloud();
-    renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
-  }
-  if (id === 'magazine') {
-    syncSharedCatalogFromCloud();
-    renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-  }
-  if (id === 'billing') renderBilling();
-  if (id === 'admin' && isAdmin) renderAdminDashboard();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 function populateCustomizers() {
   document.querySelectorAll('.doc-font-select').forEach((sel) => {
     sel.innerHTML = FONT_OPTIONS.map((f) => '<option value="' + f + '">' + f + '</option>').join('');
@@ -209,6 +129,7 @@ function applyDocStyle(type) {
   if (type === 'card') updateCard();
   if (type === 'letterhead') updateLetterhead();
 }
+
 function buildCVForm() {
   const container = document.getElementById('cvBuilder');
   if (!container) return;
@@ -284,7 +205,6 @@ function updateCV() {
   const photo = getCVPhotoSrc();
   const photoHtml = photo ? '<img src="' + photo + '" alt="Profile" class="cv-avatar-img" />' : '';
   const refLines = refs.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => '<div class="cv-referee-item">' + l + '</div>').join('');
-
   if (tpl === 'sidebar-pro') {
     el.innerHTML =
       '<div class="doc-sidebar-layout">' +
@@ -315,6 +235,7 @@ function updateCV() {
       '<h4 style="margin-bottom:6px;">Referees</h4><div>' + refLines + '</div>';
   }
 }
+
 function buildCoverForm() {
   const container = document.getElementById('coverBuilder');
   if (!container) return;
@@ -415,6 +336,7 @@ function updateLetterhead() {
     '<div class="doc-header-band"><h3 style="margin:0;">' + org + '</h3><div style="font-size:0.88em;">' + info + '</div></div>' +
     '<p style="white-space:pre-line;">' + body + '</p>';
 }
+
 function getCatalogItems(category) {
   return Array.isArray(sharedCatalog[category]) ? sharedCatalog[category] : [];
 }
@@ -453,17 +375,23 @@ function renderCatalogGrid(category, gridId, searchQuery = '') {
   }).join('');
 }
 
+function renderAllCatalogGrids() {
+  renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebookSearch')?.value || '');
+  renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
+  renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
+}
+
 function openCatalogDownload(category, id, price) {
   currentDownloadType = category;
   currentEbookId = category === 'ebooks' ? id : null;
   currentStudyId = category === 'study' ? id : null;
   currentMagazineId = category === 'magazine' ? id : null;
-  if (price <= 0) {
+  if (Number(price || 0) <= 0) {
     deliverCatalogOrDocPDF();
     return;
   }
   const amountEl = document.getElementById('payAmount');
-  if (amountEl) amountEl.textContent = 'Amount: KES ' + price;
+  if (amountEl) amountEl.textContent = 'Amount: KES ' + Number(price);
   const modal = document.getElementById('paymentModal');
   if (modal) modal.classList.add('open');
 }
@@ -486,7 +414,11 @@ function closeModal() {
 
 function recordFailedAttempt(code, reason) {
   failedDownloads += 1;
-  failedLogs.unshift({ code: code || 'N/A', reason: reason || 'Invalid code', time: new Date().toLocaleString() });
+  failedLogs.unshift({
+    code: code || 'N/A',
+    reason: reason || 'Invalid code',
+    time: new Date().toLocaleString()
+  });
   failedLogs = failedLogs.slice(0, 30);
   localStorage.setItem('rm_failed_downloads', String(failedDownloads));
   localStorage.setItem('rm_failed_logs', JSON.stringify(failedLogs));
@@ -593,6 +525,7 @@ async function generateDocumentPDF(type) {
   pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
   pdf.save('ResumeMint-' + type + '.pdf');
 }
+
 function renderBilling() {
   const area = document.getElementById('billingArea');
   if (!area) return;
@@ -604,11 +537,25 @@ function renderBilling() {
     '</div>';
 }
 
+function extractPasswordValue(val) {
+  if (typeof val === 'string') {
+    return val.replace(/^"|"$/g, '').trim();
+  }
+  if (val && typeof val === 'object') {
+    return String(val.value || val.password || '').trim();
+  }
+  return '';
+}
+
 async function loginAdmin() {
   const pass = (document.getElementById('adminPass')?.value || '').trim();
   const remotePass = await cloudOp('adminPass');
-  if (typeof remotePass === 'string' && remotePass.trim()) {
-    adminPassword = remotePass.trim();
+  const parsedRemote = extractPasswordValue(remotePass);
+  if (parsedRemote) {
+    adminPassword = parsedRemote;
+    localStorage.setItem('rm_admin_pass', adminPassword);
+  } else if (!adminPassword) {
+    adminPassword = DEFAULT_ADMIN_PASS;
     localStorage.setItem('rm_admin_pass', adminPassword);
   }
 
@@ -637,7 +584,6 @@ async function changeAdminPassword() {
   if (inputEl) inputEl.value = '';
   alert('Admin password updated and synced.');
 }
-
 function createRandomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let result = 'RM-';
@@ -650,7 +596,7 @@ function createRandomCode() {
 async function generateAccessCode() {
   let code = '';
   if (API_BASE_URL) {
-    const base = API_BASE_URL.replace(/\/$/, '');
+    const base = API_BASE_URL.replace(/\/+$/, '');
     try {
       const res = await fetch(base + '/codes/generate', {
         method: 'POST',
@@ -662,22 +608,39 @@ async function generateAccessCode() {
       }
     } catch (_) {}
   }
+
+  const latestRemote = await cloudOp('validCodes');
+  const remoteList = Array.isArray(latestRemote) ? latestRemote.map((c) => String(c).trim().toUpperCase()).filter(Boolean) : [];
+  const mergedSet = new Set([...validCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean), ...remoteList]);
+
   if (!code) {
-    code = createRandomCode();
+    let attempts = 0;
+    do {
+      code = createRandomCode();
+      attempts += 1;
+    } while (mergedSet.has(code) && attempts < 20);
   }
-  const existing = await cloudOp('validCodes');
-  const list = Array.isArray(existing) ? existing.map((c) => String(c).toUpperCase()) : validCodes;
-  if (!list.includes(code)) list.push(code);
-  validCodes = list;
+
+  mergedSet.add(code);
+  validCodes = Array.from(mergedSet);
   localStorage.setItem('rm_codes', JSON.stringify(validCodes));
   await cloudOp('validCodes', 'PUT', validCodes);
   renderAdminDashboard();
+}
+
+function renderAnnouncement() {
+  const banner = document.getElementById('announcementBanner');
+  if (!banner) return;
+  const msg = String(announcementText || '').trim();
+  banner.textContent = msg;
+  banner.style.display = msg ? 'block' : 'none';
 }
 
 function saveAnnouncementSetting() {
   announcementText = (document.getElementById('adminAnnouncement')?.value || '').trim();
   localStorage.setItem('rm_announcement', announcementText);
   renderAnnouncement();
+  cloudOp('announcement', 'PUT', announcementText);
   alert('Announcement updated.');
 }
 
@@ -719,14 +682,17 @@ async function publishCatalogItem() {
     fileName
   });
   await saveSharedCatalogToCloud();
+  renderAllCatalogGrids();
   renderAdminDashboard();
   alert('Published to ' + cat + ' and synced for all visitors.');
 }
+
 async function deleteCatalogItem(category, id) {
   await syncSharedCatalogFromCloud();
   if (!Array.isArray(sharedCatalog[category])) return;
   sharedCatalog[category] = sharedCatalog[category].filter((item) => String(item.id) !== String(id));
   await saveSharedCatalogToCloud();
+  renderAllCatalogGrids();
   renderAdminDashboard();
 }
 
@@ -794,6 +760,15 @@ function renderAdminDashboard() {
     '</div>';
 }
 
+function showSection(sectionId) {
+  if (!sectionId) return;
+  document.querySelectorAll('section[id]').forEach((sec) => {
+    sec.style.display = sec.id === sectionId ? 'block' : 'none';
+  });
+  const links = document.getElementById('navLinks');
+  if (links) links.classList.remove('open');
+}
+
 function attachNavListeners() {
   const toggle = document.getElementById('menuToggle');
   const links = document.getElementById('navLinks');
@@ -822,19 +797,31 @@ async function initApp() {
   populateCustomizers();
   renderAllCatalogGrids();
   renderBilling();
-  try { await syncTrafficAndPresence(); } catch (_) {}
+  if (typeof syncTrafficAndPresence === 'function') {
+    try { await syncTrafficAndPresence(); } catch (_) {}
+  }
   try { await syncSharedCatalogFromCloud(); } catch (_) {}
   try {
+    const remoteAnnouncement = await cloudOp('announcement');
+    const cleanAnn = extractPasswordValue(remoteAnnouncement);
+    if (cleanAnn) {
+      announcementText = cleanAnn;
+      localStorage.setItem('rm_announcement', announcementText);
+      renderAnnouncement();
+    }
+  } catch (_) {}
+  try {
     const remotePass = await cloudOp('adminPass');
-    if (typeof remotePass === 'string' && remotePass.trim()) {
-      adminPassword = remotePass.trim();
+    const cleanPass = extractPasswordValue(remotePass);
+    if (cleanPass) {
+      adminPassword = cleanPass;
       localStorage.setItem('rm_admin_pass', adminPassword);
     }
   } catch (_) {}
   try {
     const remoteCodes = await cloudOp('validCodes');
     if (Array.isArray(remoteCodes)) {
-      validCodes = remoteCodes.map((c) => String(c).toUpperCase());
+      validCodes = remoteCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean);
       localStorage.setItem('rm_codes', JSON.stringify(validCodes));
     }
   } catch (_) {}
@@ -850,3 +837,17 @@ async function initApp() {
 }
 
 document.addEventListener('DOMContentLoaded', initApp);
+
+async function syncSharedCatalogFromCloud() {
+  const remote = await cloudOp('sharedCatalog');
+  if (remote && typeof remote === 'object') {
+    sharedCatalog = normalizeCatalog(remote);
+    localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
+  }
+}
+
+async function saveSharedCatalogToCloud() {
+  sharedCatalog = normalizeCatalog(sharedCatalog);
+  localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
+  await cloudOp('sharedCatalog', 'PUT', sharedCatalog);
+}
