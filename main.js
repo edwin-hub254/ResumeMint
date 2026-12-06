@@ -434,57 +434,42 @@ function recordFailedAttempt(code, reason) {
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
+  
   if (!code) {
-    recordFailedAttempt('', 'Empty code');
+    if(typeof recordFailedAttempt === 'function') recordFailedAttempt('', 'Empty code');
     alert('Please enter an access code.');
     return;
   }
-  const [latestRemoteCodes, latestUsedCodes] = await Promise.all([
-    cloudOp('validCodes'),
-    cloudOp('usedCodes')
-  ]);
-  if (Array.isArray(latestRemoteCodes)) {
-    validCodes = latestRemoteCodes.map((c) => String(c).toUpperCase());
-    localStorage.setItem('rm_codes', JSON.stringify(validCodes));
+
+  try {
+    // Send the code to the Cloudflare Worker to check the D1 Database
+    const res = await fetch('https://resumemint.edwin-kereu.workers.dev/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, docType: 'Document' }) 
+    });
+    
+    const data = await res.json();
+    
+    // If the database says it's invalid or used, stop the download
+    if (!data.success) {
+        if(typeof recordFailedAttempt === 'function') recordFailedAttempt(code, data.msg || 'Invalid code');
+        alert(data.msg || 'Invalid or already used access code.');
+        return; 
+    }
+    
+    // --- SUCCESSFUL VERIFICATION ---
+    // The Cloudflare Worker has marked the code as used in the database.
+    
+    closeModal();
+    if (input) input.value = '';
+    
+    // This is the function that actually downloads the file!
+    deliverCatalogOrDocPDF(); 
+
+  } catch (error) {
+    alert('Network error. Please check your internet connection and try again.');
   }
-  if (Array.isArray(latestUsedCodes)) {
-    usedCodes = latestUsedCodes.map((c) => String(c).toUpperCase());
-    localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
-  }
-  if (usedCodes.includes(code)) {
-    recordFailedAttempt(code, 'Code already used');
-    alert('This code has already been used.');
-    return;
-  }
-  if (!validCodes.includes(code)) {
-    recordFailedAttempt(code, 'Invalid code');
-    alert('Invalid or unrecognized access code.');
-    return;
-  }
-  validCodes = validCodes.filter((c) => c !== code);
-  usedCodes.push(code);
-  downloads += 1;
-  successfulDownloads += 1;
-  revenue += Number(singleDocPrice || 50);
-  localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-  localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
-  localStorage.setItem('rm_downloads', String(downloads));
-  localStorage.setItem('rm_success_downloads', String(successfulDownloads));
-  localStorage.setItem('rm_revenue', String(revenue));
-  await Promise.all([
-    cloudOp('validCodes', 'PUT', validCodes),
-    cloudOp('usedCodes', 'PUT', usedCodes),
-    cloudOp('analytics', 'PUT', {
-      successfulDownloads,
-      failedDownloads,
-      failedLogs,
-      downloads,
-      revenue
-    })
-  ]);
-  closeModal();
-  if (input) input.value = '';
-  deliverCatalogOrDocPDF();
 }
 
 function deliverCatalogOrDocPDF() {
@@ -600,38 +585,29 @@ async function changeAdminPassword() {
 
 
 async function generateAccessCode() {
+  // Using the exact Worker URL to prevent any routing errors
+  const base = 'https://resumemint.edwin-kereu.workers.dev';
   let code = '';
-  if (API_BASE_URL) {
-    const base = API_BASE_URL.replace(/\/+$/, '');
-    try {
-      const res = await fetch(base + '/codes/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        code = String(data.code || data.accessCode || '').trim().toUpperCase();
-      }
-    } catch (_) {}
+  
+  try {
+    // Ask Cloudflare to generate and save the code
+    const res = await fetch(base + '/api/admin/generate-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    if (res.ok) {
+      const data = await res.json();
+      // Extract the MINT-XXXX code from the Worker's response
+      code = String(data.code || '').trim().toUpperCase();
+    } else {
+      alert('Error: Cloudflare Worker could not generate a code.');
+    }
+  } catch (error) {
+    alert('Network error. Could not connect to Cloudflare.');
   }
-
-  const latestRemote = await cloudOp('validCodes');
-  const remoteList = Array.isArray(latestRemote) ? latestRemote.map((c) => String(c).trim().toUpperCase()).filter(Boolean) : [];
-  const mergedSet = new Set([...validCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean), ...remoteList]);
-
-  if (!code) {
-    let attempts = 0;
-    do {
-      code = createRandomCode();
-      attempts += 1;
-    } while (mergedSet.has(code) && attempts < 20);
-  }
-
-  mergedSet.add(code);
-  validCodes = Array.from(mergedSet);
-  localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-  await cloudOp('validCodes', 'PUT', validCodes);
-  renderAdminDashboard();
+  
+  return code; 
 }
 
 function renderAnnouncement() {
@@ -843,6 +819,20 @@ async function initApp() {
 }
 
 document.addEventListener('DOMContentLoaded', initApp);
+document.addEventListener('change', function(e) {
+    // 1. Check if the font size dropdown was changed
+    if (e.target && e.target.id === 'fontSize') { 
+        const newSize = e.target.value;
+        
+        // 2. Find the preview element (update this ID if yours is different)
+        const previewText = document.getElementById('cardPreviewName'); 
+        
+        // 3. Apply the new size
+        if (previewText) {
+            previewText.style.fontSize = newSize + 'px';
+        }
+    }
+});
 
 async function syncSharedCatalogFromCloud() {
   const remote = await cloudOp('sharedCatalog');
