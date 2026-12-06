@@ -611,6 +611,7 @@ async function loginAdmin() {
     adminPassword = remotePass.trim();
     localStorage.setItem('rm_admin_pass', adminPassword);
   }
+
   if (pass === adminPassword) {
     isAdmin = true;
     const loginEl = document.getElementById('adminLogin');
