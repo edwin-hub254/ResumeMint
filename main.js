@@ -494,8 +494,9 @@ async function verifyAndDownload() {
     return;
   }
 
-  let verifiedViaWorker = false;
+  let verified = false;
   const base = String(API_BASE_URL || CLOUD_SYNC_URL || '').replace(/\/$/, '');
+
   if (base) {
     try {
       const res = await fetch(base + '/api/verify', {
@@ -511,22 +512,24 @@ async function verifyAndDownload() {
           return;
         }
         if (data && data.success === true) {
-          verifiedViaWorker = true;
+          verified = true;
         }
       }
     } catch (_) {}
   }
 
-  if (!verifiedViaWorker) {
-    const latestRemoteCodes = await cloudOp('validCodes');
-    if (Array.isArray(latestRemoteCodes)) {
-      validCodes = latestRemoteCodes;
-      localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-    }
+  if (!verified) {
     if (usedCodes.includes(code)) {
       recordFailedAttempt(code, 'Code already used');
       alert('This code has already been used.');
       return;
+    }
+    if (!validCodes.includes(code)) {
+      const latestRemoteCodes = await cloudOp('validCodes');
+      if (Array.isArray(latestRemoteCodes)) {
+        validCodes = latestRemoteCodes;
+        localStorage.setItem('rm_codes', JSON.stringify(validCodes));
+      }
     }
     if (!validCodes.includes(code)) {
       recordFailedAttempt(code, 'Invalid or unrecognized code');
@@ -535,7 +538,7 @@ async function verifyAndDownload() {
     }
     validCodes = validCodes.filter((c) => c !== code);
     localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-    await cloudOp('validCodes', 'PUT', validCodes);
+    cloudOp('validCodes', 'PUT', validCodes);
   }
 
   if (!usedCodes.includes(code)) usedCodes.push(code);
@@ -546,13 +549,7 @@ async function verifyAndDownload() {
   localStorage.setItem('rm_downloads', String(downloads));
   localStorage.setItem('rm_success_downloads', String(successfulDownloads));
   localStorage.setItem('rm_revenue', String(revenue));
-  await cloudOp('analytics', 'PUT', {
-    successfulDownloads,
-    failedDownloads,
-    failedLogs,
-    downloads,
-    revenue
-  });
+  syncAnalyticsBackground();
 
   closeModal();
   if (input) input.value = '';
@@ -596,10 +593,15 @@ async function generateDocumentPDF(type) {
     alert('PDF generator is loading. Please try again.');
     return;
   }
-  const canvas = await html2canvas(target, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff' });
-  const imgData = canvas.toDataURL('image/jpeg', 0.82);
+
+  const canvas = await html2canvas(target, {
+    scale: 1.2,
+    useCORS: true,
+    logging: false,
+    backgroundColor: '#ffffff'
+  });
+  const imgData = canvas.toDataURL('image/jpeg', 0.78);
   const { jsPDF } = window.jspdf;
-  // Business cards stay compact (85.6mm x 54mm); CVs and letters use A4
   const pdf = type === 'card'
     ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
     : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
