@@ -661,37 +661,42 @@ async function generateAccessCode() {
     return '';
   }
 
-  let code = '';
   const endpoints = ['/api/admin/generate-code', '/codes/generate'];
+  const errors = [];
 
-  for (let i = 0; i < endpoints.length && !code; i++) {
+  for (let i = 0; i < endpoints.length; i++) {
+    const url = base + endpoints[i];
     try {
-      const res = await fetch(base + endpoints[i], {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        code = String(data.code || data.accessCode || '').trim().toUpperCase();
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (_) {}
+
+      const foundCode = String(data.code || data.accessCode || '').trim().toUpperCase();
+      if (res.ok && foundCode) {
+        const existing = await cloudOp('validCodes');
+        const list = Array.isArray(existing) ? existing : validCodes;
+        if (!list.includes(foundCode)) list.push(foundCode);
+        validCodes = list;
+        localStorage.setItem('rm_codes', JSON.stringify(validCodes));
+        await cloudOp('validCodes', 'PUT', validCodes);
+        renderAdminDashboard();
+        alert('Generated cross-device code: ' + foundCode);
+        return foundCode;
       }
-    } catch (_) {}
+      errors.push(endpoints[i] + ' -> HTTP ' + res.status + ' (' + (data.error || data.msg || text.slice(0, 80) || 'no code') + ')');
+    } catch (err) {
+      errors.push(endpoints[i] + ' -> Network/CORS error: ' + (err?.message || err));
+    }
   }
 
-  if (!code) {
-    alert('Could not generate a code from your Cloudflare Worker. Check that /api/admin/generate-code or /codes/generate is active on ' + base + '.');
-    return '';
-  }
-
-  const existing = await cloudOp('validCodes');
-  const list = Array.isArray(existing) ? existing : validCodes;
-  if (!list.includes(code)) list.push(code);
-  validCodes = list;
-  localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-  await cloudOp('validCodes', 'PUT', validCodes);
-  renderAdminDashboard();
-  alert('Generated cross-device code: ' + code);
-  return code;
+  alert('Worker failed:\n' + errors.join('\n'));
+  return '';
 }
+
 
 function saveAnnouncementSetting() {
   announcementText = (document.getElementById('adminAnnouncement')?.value || '').trim();
