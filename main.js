@@ -1,32 +1,32 @@
+// ==========================================
+// 1. CONFIGURATION & GLOBAL VARIABLES
+// ==========================================
+const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
 const DEFAULT_SINGLE_PRICE = 50;
 const DEFAULT_BUNDLE_PRICE = 80;
 const DEFAULT_EBOOK_PRICE = 50;
-const DEFAULT_STUDY_PRICE = 50;
-const DEFAULT_MAG_PRICE = 50;
-const CLOUD_SYNC_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
-const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
 
-let singleDocPrice = JSON.parse(localStorage.getItem('rm_single_price') || String(DEFAULT_SINGLE_PRICE));
-let bundleDocPrice = JSON.parse(localStorage.getItem('rm_bundle_price') || String(DEFAULT_BUNDLE_PRICE));
-let ebookBasePrice = JSON.parse(localStorage.getItem('rm_ebook_price') || String(DEFAULT_EBOOK_PRICE));
-let studyBasePrice = JSON.parse(localStorage.getItem('rm_study_price') || String(DEFAULT_STUDY_PRICE));
-let magBasePrice = JSON.parse(localStorage.getItem('rm_mag_price') || String(DEFAULT_MAG_PRICE));
+let singleDocPrice = DEFAULT_SINGLE_PRICE;
+let bundleDocPrice = DEFAULT_BUNDLE_PRICE;
+let ebookBasePrice = DEFAULT_EBOOK_PRICE;
+
 let announcementText = localStorage.getItem('rm_announcement') || '';
-let adminPassword = localStorage.getItem('rm_admin_pass') || 'Admin2024!';
+let adminPassword = localStorage.getItem('rm_admin_pass') || 'Edwin@1990';
+let isAdmin = false;
 
 let currentDownloadType = null;
 let currentEbookId = null;
 let currentStudyId = null;
 let currentMagazineId = null;
 
-let validCodes = JSON.parse(localStorage.getItem('rm_codes') || '[]');
-let usedCodes = JSON.parse(localStorage.getItem('rm_used_codes') || '[]');
-let downloads = JSON.parse(localStorage.getItem('rm_downloads') || '0');
-let revenue = JSON.parse(localStorage.getItem('rm_revenue') || '0');
-let successfulDownloads = JSON.parse(localStorage.getItem('rm_success_downloads') || '0');
-let failedDownloads = JSON.parse(localStorage.getItem('rm_failed_downloads') || '0');
-let failedLogs = JSON.parse(localStorage.getItem('rm_failed_logs') || '[]');
-let isAdmin = false;
+let validCodes = []; 
+let usedCodes = [];
+
+let downloads = 0;
+let revenue = 0;
+let successfulDownloads = 0;
+let failedDownloads = 0;
+let failedLogs = [];
 
 const FONT_OPTIONS = [
   'Inter', 'Lora', 'Playfair Display', 'Merriweather', 'Poppins', 'Roboto',
@@ -35,26 +35,12 @@ const FONT_OPTIONS = [
   'JetBrains Mono', 'Source Code Pro'
 ];
 
-let sharedCatalog = JSON.parse(localStorage.getItem('rm_shared_catalog') || 'null') || {
-  ebooks: [],
-  study: [],
-  magazine: []
-};
+let sharedCatalog = { ebooks: [], study: [], magazine: [] };
 
+// Dummy cloudOp so the app doesn't crash if called accidentally
 async function cloudOp(path, method = 'GET', payload = null) {
-  if (!CLOUD_SYNC_URL) return null;
-  const base = CLOUD_SYNC_URL.replace(/\/$/, '');
-  const opts = { method };
-  if (payload !== null) {
-    opts.headers = { 'Content-Type': 'application/json' };
-    opts.body = JSON.stringify(payload);
-  }
-  try {
-    const res = await fetch(base + '/sync/' + path + '.json', opts);
-    return res.ok ? res.json() : null;
-  } catch (_) {
-    return null;
-  }
+  console.log("Ignored old cloudOp call:", path);
+  return null; 
 }
 
 function renderAnnouncement() {
@@ -68,45 +54,36 @@ function renderAnnouncement() {
   }
 }
 
+// Fetch eBooks from Cloudflare D1
 async function syncSharedCatalogFromCloud() {
-  const remote = await cloudOp('sharedCatalog');
-  if (remote && typeof remote === 'object') {
-    sharedCatalog = {
-      ebooks: Array.isArray(remote.ebooks) ? remote.ebooks : [],
-      study: Array.isArray(remote.study) ? remote.study : [],
-      magazine: Array.isArray(remote.magazine) ? remote.magazine : []
-    };
-    localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
+  try {
+    const res = await fetch(API_BASE_URL + '/api/ebooks');
+    const data = await res.json();
+    if (data.success && data.ebooks) {
+      sharedCatalog.ebooks = data.ebooks;
+    }
+  } catch (e) {
+    console.log("Failed to sync catalog", e);
   }
-}
-
-async function saveSharedCatalogToCloud() {
-  localStorage.setItem('rm_shared_catalog', JSON.stringify(sharedCatalog));
-  await cloudOp('sharedCatalog', 'PUT', sharedCatalog);
-}
-
-async function syncTrafficAndPresence() {
-  const visits = Number(localStorage.getItem('rm_visits') || '0') + 1;
-  localStorage.setItem('rm_visits', String(visits));
-  const remote = await cloudOp('stats');
-  const nextVisits = Math.max(visits, Number(remote?.visits || 0) + 1);
-  localStorage.setItem('rm_visits', String(nextVisits));
-  await cloudOp('stats', 'PUT', { visits: nextVisits, updatedAt: Date.now() });
 }
 function showSection(id) {
   document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
   const target = document.getElementById(id);
   if (target) target.classList.add('active');
+  
   document.querySelectorAll('.nav-link').forEach((a) => {
     a.classList.toggle('active', a.getAttribute('href') === '#' + id);
   });
+  
   const navLinks = document.getElementById('navLinks');
   if (navLinks) navLinks.classList.remove('open');
+  
   if (id === 'ebooks') renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
   if (id === 'study') renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
   if (id === 'magazine') renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
   if (id === 'billing') renderBilling();
   if (id === 'admin' && isAdmin) renderAdminDashboard();
+  
   applyDocStyle(id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -116,6 +93,7 @@ function populateCustomizers() {
     sel.innerHTML = FONT_OPTIONS.map((f) => '<option value="' + f + '">' + f + '</option>').join('');
     sel.value = 'Inter';
   });
+  
   document.querySelectorAll('.doc-size-select').forEach((sel) => {
     let opts = '';
     for (let i = 1; i <= 50; i++) {
@@ -124,17 +102,22 @@ function populateCustomizers() {
     sel.innerHTML = opts;
     sel.value = '15';
   });
+  
   document.querySelectorAll('.doc-customizer').forEach((box) => {
     if (box.dataset.bound === '1') return;
     box.dataset.bound = '1';
     const type = box.dataset.docType;
+    
     const accentInput = box.querySelector('.doc-accent-picker');
     const textInput = box.querySelector('.doc-text-picker');
+    const bgInput = box.querySelector('.doc-bg-picker');
     const fontSelect = box.querySelector('.doc-font-select');
     const sizeSelect = box.querySelector('.doc-size-select');
     const tplSelect = box.querySelector('.doc-template-select');
     const dots = box.querySelectorAll('.dot-btn');
+    
     const applyStyle = () => applyDocStyle(type);
+    
     dots.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -145,18 +128,15 @@ function populateCustomizers() {
         applyStyle();
       });
     });
-    if (accentInput) {
-      accentInput.addEventListener('input', applyStyle);
-      accentInput.addEventListener('change', applyStyle);
-    }
-    if (textInput) {
-      textInput.addEventListener('input', applyStyle);
-      textInput.addEventListener('change', applyStyle);
-    }
-    if (fontSelect) fontSelect.addEventListener('change', applyStyle);
-    if (sizeSelect) sizeSelect.addEventListener('change', applyStyle);
-    if (tplSelect) tplSelect.addEventListener('change', applyStyle);
-    applyDocStyle(type);
+    
+    if (accentInput) { accentInput.addEventListener('input', applyStyle); }
+    if (textInput) { textInput.addEventListener('input', applyStyle); }
+    if (bgInput) { bgInput.addEventListener('input', applyStyle); }
+    if (fontSelect) { fontSelect.addEventListener('change', applyStyle); }
+    if (sizeSelect) { sizeSelect.addEventListener('change', applyStyle); }
+    if (tplSelect) { tplSelect.addEventListener('change', applyStyle); }
+    
+    applyStyle();
   });
 }
 
@@ -174,17 +154,23 @@ function applyDocStyle(type) {
   const box = document.querySelector('.doc-customizer[data-doc-type="' + type + '"]');
   const preview = document.getElementById(type + 'Preview');
   if (!box || !preview) return;
+  
   const accent = box.querySelector('.doc-accent-picker')?.value || '#0f766e';
   const textColor = box.querySelector('.doc-text-picker')?.value || '#1e293b';
+  const bgColor = box.querySelector('.doc-bg-picker')?.value || '#ffffff'; 
   const font = box.querySelector('.doc-font-select')?.value || 'Inter';
   const size = Number(box.querySelector('.doc-size-select')?.value || 15);
+  
   preview.style.setProperty('--doc-accent', accent);
   preview.style.setProperty('--doc-text-color', textColor);
   preview.style.setProperty('--doc-font', '"' + font + '", sans-serif');
   preview.style.setProperty('--doc-font-size', size + 'px');
+  
   preview.style.fontFamily = '"' + font + '", sans-serif';
   preview.style.fontSize = size + 'px';
   preview.style.color = textColor;
+  preview.style.backgroundColor = bgColor; 
+  
   if (type === 'cv') updateCV();
   if (type === 'cover') updateCover();
   if (type === 'card') updateCard();
@@ -242,12 +228,8 @@ function handleCVPhotoUpload(input) {
 function getCVPhotoSrc() {
   const mode = document.getElementById('cvPhotoMode')?.value || 'none';
   if (mode === 'upload' && cvUploadedPhotoData) return cvUploadedPhotoData;
-  if (mode === 'avatar-classic') {
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e2e8f0"/><circle cx="60" cy="45" r="21" fill="#334155"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#334155"/></svg>');
-  }
-  if (mode === 'avatar-modern') {
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#ccfbf1"/><circle cx="60" cy="45" r="21" fill="#0f766e"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#0f766e"/></svg>');
-  }
+  if (mode === 'avatar-classic') return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e2e8f0"/><circle cx="60" cy="45" r="21" fill="#334155"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#334155"/></svg>');
+  if (mode === 'avatar-modern') return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#ccfbf1"/><circle cx="60" cy="45" r="21" fill="#0f766e"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#0f766e"/></svg>');
   return '';
 }
 
@@ -297,6 +279,7 @@ function updateCV() {
       '<h4 style="margin-bottom:6px;">Referees</h4><div>' + refLines + '</div>';
   }
 }
+
 function buildCoverForm() {
   const container = document.getElementById('coverBuilder');
   if (!container) return;
@@ -330,7 +313,6 @@ function updateCover() {
     '<p style="white-space:pre-line;margin-bottom:18px;">' + body + '</p>' +
     '<p>Sincerely,<br/><strong>' + sender + '</strong></p>';
 }
-
 function buildCardForm() {
   const container = document.getElementById('cardBuilder');
   if (!container) return;
@@ -341,6 +323,7 @@ function buildCardForm() {
         '<div class="form-group"><label>Title / Tagline</label><input type="text" id="cardTitle" placeholder="e.g. Operations & Logistics" oninput="updateCard()" /></div>' +
         '<div class="form-group"><label>Phone</label><input type="text" id="cardPhone" placeholder="+254 700 000 000" oninput="updateCard()" /></div>' +
         '<div class="form-group"><label>Email / Website</label><input type="text" id="cardEmail" placeholder="name@domain.com" oninput="updateCard()" /></div>' +
+        '<div class="form-group"><label>Card Background Color</label><input type="color" class="doc-bg-picker" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" /></div>' +
         '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'card\')">Download Business Card PDF (KES ' + singleDocPrice + ')</button>' +
       '</div>' +
       '<div class="preview-panel"><div class="doc-preview business-card-box doc-styled-target" id="cardPreview"></div></div>' +
@@ -356,6 +339,7 @@ function updateCard() {
   const phone = document.getElementById('cardPhone')?.value || '+254 700 000 000';
   const email = document.getElementById('cardEmail')?.value || 'you@example.com';
   const tpl = document.getElementById('cardTemplate')?.value || 'sidebar-left';
+  
   if (tpl === 'header-band') {
     el.innerHTML =
       '<div class="doc-header-band" style="margin-bottom:10px;padding:12px;"><h4 style="margin:0;">' + name + '</h4><div style="font-size:0.85em;">' + title + '</div></div>' +
@@ -397,6 +381,7 @@ function updateLetterhead() {
     '<div class="doc-header-band"><h3 style="margin:0;">' + org + '</h3><div style="font-size:0.88em;">' + info + '</div></div>' +
     '<p style="white-space:pre-line;">' + body + '</p>';
 }
+
 function getCatalogItems(category) {
   return Array.isArray(sharedCatalog[category]) ? sharedCatalog[category] : [];
 }
@@ -415,40 +400,41 @@ function renderCatalogGrid(category, gridId, searchQuery = '') {
     grid.innerHTML = '<div class="ebook-card"><p>No matching items available yet in this section.</p></div>';
     return;
   }
+  
   grid.innerHTML = items.map((item) => {
     const price = Number(item.price || 0);
-    const hasPdf = item.fileData ? ' • PDF Ready' : '';
+    const hasPdf = item.file_name ? ' • PDF Ready' : '';
     return '<div class="ebook-card">' +
       '<div>' +
         '<h3>' + escapeHtml(item.title || 'Untitled') + '</h3>' +
-        '<p>' + escapeHtml(item.tag || 'General') + escapeHtml(hasPdf) + '</p>' +
+        '<p>' + escapeHtml(item.tag || item.category || 'General') + escapeHtml(hasPdf) + '</p>' +
         (item.description ? '<p style="margin-top:6px;">' + escapeHtml(item.description) + '</p>' : '') +
       '</div>' +
       '<div class="ebook-meta">' +
         '<span>' + (price > 0 ? 'KES ' + price : 'Free') + '</span>' +
-        '<button type="button" class="btn primary" onclick="openCatalogDownload(\'' + category + '\',\'' + item.id + '\',' + price + ')">Get PDF</button>' +
+        '<button type="button" class="btn primary" onclick="openCatalogDownload(\'' + category + '\',\'' + item.id + '\',' + price + ',\'' + (item.file_name || '') + '\')">Get PDF</button>' +
       '</div>' +
     '</div>';
   }).join('');
 }
 
 function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function openCatalogDownload(category, id, price) {
+function openCatalogDownload(category, id, price, fileName) {
   currentDownloadType = category;
   currentEbookId = category === 'ebooks' ? id : null;
   currentStudyId = category === 'study' ? id : null;
   currentMagazineId = category === 'magazine' ? id : null;
+  
   if (price <= 0) {
-    deliverCatalogOrDocPDF();
+    if (fileName) window.location.href = API_BASE_URL + '/api/download-ebook/' + fileName;
     return;
   }
+  
+  window.pendingEbookFile = fileName;
+  
   const amountEl = document.getElementById('payAmount');
   if (amountEl) amountEl.textContent = 'Amount: KES ' + price;
   const modal = document.getElementById('paymentModal');
@@ -460,6 +446,8 @@ function requestDownload(type) {
   currentEbookId = null;
   currentStudyId = null;
   currentMagazineId = null;
+  window.pendingEbookFile = null; 
+  
   const amountEl = document.getElementById('payAmount');
   if (amountEl) amountEl.textContent = 'Amount: KES ' + singleDocPrice;
   const modal = document.getElementById('paymentModal');
@@ -470,43 +458,29 @@ function closeModal() {
   const modal = document.getElementById('paymentModal');
   if (modal) modal.classList.remove('open');
 }
+
 function recordFailedAttempt(code, reason) {
   failedDownloads += 1;
   failedLogs.unshift({ code: code || 'N/A', reason: reason || 'Invalid code', time: new Date().toLocaleString() });
   failedLogs = failedLogs.slice(0, 30);
-  localStorage.setItem('rm_failed_downloads', String(failedDownloads));
-  localStorage.setItem('rm_failed_logs', JSON.stringify(failedLogs));
-  cloudOp('analytics', 'PUT', {
-    successfulDownloads,
-    failedDownloads,
-    failedLogs,
-    downloads,
-    revenue
-  });
 }
-
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
   const btn = document.querySelector('button[onclick="verifyAndDownload()"]');
 
-  if (!code) {
-    alert('Please enter an access code.');
-    return;
-  }
-
+  if (!code) { alert('Please enter an access code.'); return; }
   if (btn) { btn.disabled = true; btn.innerText = "Verifying..."; }
 
   try {
     const res = await fetch(API_BASE_URL + '/api/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code, docType: window.currentDocType || 'Document' }) 
+        body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' }) 
     });
     
     const rawText = await res.text();
     if (!rawText) throw new Error("Empty response from Worker.");
-    
     const data = JSON.parse(rawText);
     
     if (!data.success) {
@@ -515,14 +489,12 @@ async function verifyAndDownload() {
         return; 
     }
     
-    // Success!
     if (btn) btn.innerText = "Generating...";
     closeModal();
     if (input) input.value = ''; 
     
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    // Route to eBook download or Word Doc generation
     if (window.pendingEbookFile) {
         window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
         window.pendingEbookFile = null;
@@ -540,60 +512,36 @@ async function verifyAndDownload() {
 
 function deliverCatalogOrDocPDF() {
   const cat = currentDownloadType;
-  const itemId = currentEbookId || currentStudyId || currentMagazineId;
-  if ((cat === 'ebooks' || cat === 'study' || cat === 'magazine') && itemId) {
-    const found = getCatalogItems(cat).find((x) => String(x.id) === String(itemId));
-    if (found && found.fileData) {
-      const a = document.createElement('a');
-      a.href = found.fileData;
-      a.download = found.fileName || ((found.title || cat) + '.pdf');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      return;
-    }
-    if (found && window.jspdf) {
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.setFontSize(18);
-      pdf.text(String(found.title || 'ResumeMint Resource'), 16, 24);
-      pdf.setFontSize(11);
-      pdf.text('Section: ' + cat.toUpperCase() + ' | Tag: ' + String(found.tag || 'General'), 16, 34);
-      const lines = pdf.splitTextToSize(String(found.description || 'Thank you for downloading from ResumeMint.'), 175);
-      pdf.text(lines, 16, 46);
-      pdf.save((found.title || cat).replace(/[^a-z0-9_-]/gi, '_') + '.pdf');
-      return;
-    }
-  }
+  if (cat === 'ebooks' || cat === 'study' || cat === 'magazine') return;
   generateDocumentPDF(cat || 'cv');
 }
 
 async function generateDocumentPDF(type) {
   const previewId = (type === 'ebooks' || type === 'study' || type === 'magazine') ? 'cvPreview' : type + 'Preview';
   const target = document.getElementById(previewId) || document.querySelector('.doc-preview');
+  
   if (!target || !window.html2canvas || !window.jspdf) {
-    alert('PDF generator is loading. Please try again.');
+    alert('PDF generator is loading. Please wait a moment and try again.');
     return;
   }
 
-  const canvas = await html2canvas(target, {
-    scale: 1.2,
-    useCORS: true,
-    logging: false,
-    backgroundColor: '#ffffff'
-  });
-  const imgData = canvas.toDataURL('image/jpeg', 0.78);
+  const canvas = await html2canvas(target, { scale: 1.5, useCORS: true, logging: false });
+  const imgData = canvas.toDataURL('image/jpeg', 0.85);
   const { jsPDF } = window.jspdf;
+  
   const pdf = type === 'card'
     ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
     : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
   const imgW = pageW - 8;
   const imgH = Math.min(pageH - 8, (canvas.height * imgW) / canvas.width);
+  
   pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
   pdf.save('ResumeMint-' + type + '.pdf');
 }
+
 function renderBilling() {
   const area = document.getElementById('billingArea');
   if (!area) return;
@@ -604,15 +552,13 @@ function renderBilling() {
       '<div class="billing-card"><h3>eBooks, Study & Magazine</h3><div class="price-tag">KES ' + ebookBasePrice + '</div><p>Instant PDF downloads after code verification</p></div>' +
     '</div>';
 }
-
 function loginAdmin() {
   const passInput = document.getElementById('adminPass');
   const pass = passInput ? passInput.value.trim() : '';
-  if (!pass) {
-    alert('Please enter your admin password.');
-    return;
-  }
-  if (pass === adminPassword || pass === 'Admin2024!') {
+  
+  if (!pass) { alert('Please enter your admin password.'); return; }
+  
+  if (pass === adminPassword) {
     isAdmin = true;
     const loginBox = document.getElementById('adminLogin');
     const dash = document.getElementById('adminDashboard');
@@ -621,16 +567,13 @@ function loginAdmin() {
     if (passInput) passInput.value = '';
     renderAdminDashboard();
   } else {
-    alert('Incorrect password. Default password is Admin2024!');
+    alert('Incorrect password.');
   }
 }
 
 function updateAdminPasswordSetting() {
   const nextPass = (document.getElementById('newAdminPass')?.value || '').trim();
-  if (!nextPass) {
-    alert('Enter a new admin password first.');
-    return;
-  }
+  if (!nextPass) { alert('Enter a new admin password first.'); return; }
   adminPassword = nextPass;
   localStorage.setItem('rm_admin_pass', adminPassword);
   const input = document.getElementById('newAdminPass');
@@ -639,33 +582,17 @@ function updateAdminPasswordSetting() {
 }
 
 async function generateAccessCode() {
-  // Use ONLY your API URL (no fallbacks, no old routes)
-  const base = 'https://resumemint-api.edwin-kereu.workers.dev';
-  
   try {
-    const res = await fetch(base + '/api/admin/generate-code', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    
+    const res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
     const data = await res.json();
     
     if (data.success && data.code) {
-      // We removed cloudOp and localStorage completely. 
-      // The code is already saved in Cloudflare D1.
-      
-      // If your app relies on 'validCodes' array for the UI, we add it locally just for display
-      if (typeof validCodes !== 'undefined' && Array.isArray(validCodes)) {
-         validCodes.push(data.code);
-      }
-      
-      // Update the UI Dashboard
+      if (typeof validCodes !== 'undefined' && Array.isArray(validCodes)) validCodes.push(data.code);
       if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
-      
       alert('Generated cross-device code: ' + data.code);
       return data.code;
     } else {
-      alert('Error from API: ' + (data.error || data.msg || 'Could not generate code.'));
+      alert('Error: ' + (data.error || 'Could not generate code.'));
       return '';
     }
   } catch (error) {
@@ -683,67 +610,79 @@ function saveAnnouncementSetting() {
 
 async function publishCatalogItem() {
   const cat = document.getElementById('pubCategory')?.value || 'ebooks';
-  const tag = (document.getElementById('pubTag')?.value || 'General').trim();
   const title = (document.getElementById('pubTitle')?.value || '').trim();
-  const description = (document.getElementById('pubDesc')?.value || '').trim();
   const price = Number(document.getElementById('pubPrice')?.value || 0);
   const fileInput = document.getElementById('pubFile');
   const file = fileInput?.files?.[0];
 
-  if (!title) {
-    alert('Enter a title first.');
-    return;
-  }
+  if (!title) { alert('Enter a title first.'); return; }
+  if (!file) { alert('Please select a PDF file to upload.'); return; }
 
-  let fileData = '';
-  let fileName = '';
-  if (file) {
-    if (file.size > 900 * 1024) {
-      alert('Please choose a PDF file smaller than 900 KB so it syncs across devices.');
-      return;
+  const formData = new FormData();
+  formData.append('ebookFile', file);
+  formData.append('title', title);
+  formData.append('category', cat);
+  formData.append('price', price);
+  formData.append('tag', document.getElementById('pubTag')?.value || 'General');
+  formData.append('description', document.getElementById('pubDesc')?.value || '');
+
+  const btn = document.querySelector('button[onclick="publishCatalogItem()"]');
+  if (btn) { btn.innerText = "Uploading to Cloudflare..."; btn.disabled = true; }
+
+  try {
+    const res = await fetch(API_BASE_URL + '/api/admin/upload-ebook', { method: 'POST', body: formData });
+    const data = await res.json();
+    
+    if (data.success) {
+      alert('Successfully uploaded to Cloudflare!');
+      if (fileInput) fileInput.value = ''; 
+      if (document.getElementById('pubTitle')) document.getElementById('pubTitle').value = '';
+      
+      await syncSharedCatalogFromCloud();
+      renderCatalogGrid('ebooks', 'ebooksGrid', '');
+      renderCatalogGrid('study', 'studyGrid', '');
+      renderCatalogGrid('magazine', 'magazineGrid', '');
+    } else {
+      alert('Upload failed: ' + data.msg);
     }
-    fileName = file.name;
-    fileData = await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result || ''));
-      r.readAsDataURL(file);
-    });
+  } catch (error) {
+    alert('Network error while uploading eBook.');
+  } finally {
+    if (btn) { btn.innerText = "Publish Item"; btn.disabled = false; }
   }
-
-  if (!Array.isArray(sharedCatalog[cat])) sharedCatalog[cat] = [];
-  sharedCatalog[cat].push({
-    id: 'item-' + Date.now(),
-    title,
-    tag,
-    description,
-    price,
-    fileData,
-    fileName
-  });
-
-  await saveSharedCatalogToCloud();
-  renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
-  renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
-  renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-  renderAdminDashboard();
-  alert('Published "' + title + '" to ' + cat + '.');
 }
 
-function renderAdminDashboard() {
+async function renderAdminDashboard() {
   const dash = document.getElementById('adminDashboard');
   if (!dash) return;
-  const visits = Number(localStorage.getItem('rm_visits') || '0');
+  
+  dash.innerHTML = '<p>Loading dashboard stats from Cloudflare...</p>';
+
+  let trafficCount = 0;
+  let downloadCount = 0;
+  let activeCodesCount = 0;
+
+  try {
+    const res = await fetch(API_BASE_URL + '/api/admin/stats');
+    const data = await res.json();
+    if (data.success) {
+      trafficCount = data.traffic;
+      downloadCount = data.downloads;
+      activeCodesCount = data.active_codes;
+    }
+  } catch (e) { console.log("Failed to load stats"); }
+
   dash.innerHTML =
     '<div class="stats-grid">' +
-      '<div class="stat-card"><span>Site Visits</span><strong>' + visits + '</strong></div>' +
-      '<div class="stat-card"><span>Successful Downloads</span><strong>' + successfulDownloads + '</strong></div>' +
+      '<div class="stat-card"><span>Site Visits</span><strong>' + trafficCount + '</strong></div>' +
+      '<div class="stat-card"><span>Successful Downloads</span><strong>' + downloadCount + '</strong></div>' +
       '<div class="stat-card"><span>Unsuccessful Downloads</span><strong>' + failedDownloads + '</strong></div>' +
-      '<div class="stat-card"><span>Active Codes</span><strong>' + validCodes.length + '</strong></div>' +
+      '<div class="stat-card"><span>Active Codes</span><strong>' + activeCodesCount + '</strong></div>' +
     '</div>' +
     '<div class="admin-panel-box">' +
       '<h3>Cloudflare Access Codes</h3>' +
       '<button type="button" class="btn primary" onclick="generateAccessCode()" style="margin:10px 0;">Generate Cross-Device Code</button>' +
-      '<p style="word-break:break-all;color:var(--text-muted);">' + (validCodes.join(', ') || 'No active codes') + '</p>' +
+      '<p style="word-break:break-all;color:var(--text-muted);">' + (validCodes.join(', ') || 'No active codes generated this session') + '</p>' +
     '</div>' +
     '<div class="admin-panel-box">' +
       '<h3>Change Admin Password</h3>' +
@@ -763,7 +702,7 @@ function renderAdminDashboard() {
       '<div class="form-group"><label>Title</label><input type="text" id="pubTitle" placeholder="Enter book, study guide, or magazine title" /></div>' +
       '<div class="form-group"><label>Summary / Notes (Optional)</label><textarea id="pubDesc" placeholder="Short description for users..."></textarea></div>' +
       '<div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="pubPrice" value="50" /></div>' +
-      '<div class="form-group"><label>Attach PDF File (Optional, &lt; 900 KB)</label><input type="file" id="pubFile" accept="application/pdf" /></div>' +
+      '<div class="form-group"><label>Attach PDF File</label><input type="file" id="pubFile" accept="application/pdf" /></div>' +
       '<button type="button" class="btn primary" onclick="publishCatalogItem()">Publish Item</button>' +
     '</div>' +
     '<div class="admin-panel-box">' +
@@ -776,10 +715,7 @@ function attachNavListeners() {
   const toggle = document.getElementById('menuToggle');
   const links = document.getElementById('navLinks');
   if (toggle && links) {
-    toggle.onclick = (e) => {
-      e.stopPropagation();
-      links.classList.toggle('open');
-    };
+    toggle.onclick = (e) => { e.stopPropagation(); links.classList.toggle('open'); };
   }
   document.querySelectorAll('.nav-link').forEach((link) => {
     link.addEventListener('click', (e) => {
@@ -798,27 +734,10 @@ async function initApp() {
   buildCardForm();
   buildLetterheadForm();
   populateCustomizers();
-  renderCatalogGrid('ebooks', 'ebooksGrid');
-  renderCatalogGrid('study', 'studyGrid');
-  renderCatalogGrid('magazine', 'magazineGrid');
   renderBilling();
-  try { await syncTrafficAndPresence(); } catch (_) {}
+  
   try { await syncSharedCatalogFromCloud(); } catch (_) {}
-  try {
-    const remoteCodes = await cloudOp('validCodes');
-    if (Array.isArray(remoteCodes)) {
-      validCodes = remoteCodes;
-      localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-    }
-  } catch (_) {}
-  try {
-    const remoteAnalytics = await cloudOp('analytics');
-    if (remoteAnalytics && typeof remoteAnalytics === 'object') {
-      if (typeof remoteAnalytics.successfulDownloads === 'number') successfulDownloads = remoteAnalytics.successfulDownloads;
-      if (typeof remoteAnalytics.failedDownloads === 'number') failedDownloads = remoteAnalytics.failedDownloads;
-      if (Array.isArray(remoteAnalytics.failedLogs)) failedLogs = remoteAnalytics.failedLogs;
-    }
-  } catch (_) {}
+  
   renderCatalogGrid('ebooks', 'ebooksGrid');
   renderCatalogGrid('study', 'studyGrid');
   renderCatalogGrid('magazine', 'magazineGrid');
