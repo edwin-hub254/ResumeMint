@@ -480,40 +480,37 @@ async function verifyAndDownload() {
         body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' }) 
     });
     
-    // --- DIAGNOSTIC FIX ---
     const rawText = await res.text();
-    if (!rawText || rawText.trim() === "") {
-        throw new Error("Empty response from server. Status: " + res.status);
-    }
-    
-    let data;
-    try {
-        data = JSON.parse(rawText);
-    } catch (e) {
-        throw new Error("Server returned non-JSON (Status " + res.status + "): " + rawText.substring(0, 50));
-    }
-    // ----------------------
+    if (!rawText) throw new Error("Empty response from server.");
+    const data = JSON.parse(rawText);
     
     if (!data.success) {
         if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-        alert(data.msg || data.error || 'Invalid or already used access code.');
+        alert(data.msg || 'Invalid or already used access code.');
         return; 
     }
     
-    if (btn) btn.innerText = "Generating...";
+    // --- SUCCESS! ---
     closeModal();
     if (input) input.value = ''; 
     
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
+    // Show a success message so we know the frontend got here
+    alert("Code Verified! Preparing your document...");
+
     if (window.pendingEbookFile) {
+        // If it's an eBook, redirect to the API download link
         window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
         window.pendingEbookFile = null;
-    } else if (typeof deliverCatalogOrDocPDF === 'function') {
-        deliverCatalogOrDocPDF();
+        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+    } else {
+        // If it's a CV/Card, generate the PDF
+        if (typeof deliverCatalogOrDocPDF === 'function') {
+            await deliverCatalogOrDocPDF();
+        } else {
+            alert("Error: deliverCatalogOrDocPDF function is missing!");
+        }
+        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
     }
-    
-    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
 
   } catch (error) {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
@@ -522,29 +519,49 @@ async function verifyAndDownload() {
 }
 
 async function generateDocumentPDF(type) {
-  const previewId = (type === 'ebooks' || type === 'study' || type === 'magazine') ? 'cvPreview' : type + 'Preview';
-  const target = document.getElementById(previewId) || document.querySelector('.doc-preview');
-  
-  if (!target || !window.html2canvas || !window.jspdf) {
-    alert('PDF generator is loading. Please wait a moment and try again.');
-    return;
-  }
-
-  const canvas = await html2canvas(target, { scale: 1.5, useCORS: true, logging: false });
-  const imgData = canvas.toDataURL('image/jpeg', 0.85);
-  const { jsPDF } = window.jspdf;
-  
-  const pdf = type === 'card'
-    ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
-    : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  try {
+    const previewId = (type === 'ebooks' || type === 'study' || type === 'magazine') ? 'cvPreview' : type + 'Preview';
+    const target = document.getElementById(previewId) || document.querySelector('.doc-preview');
     
-  const pageW = pdf.internal.pageSize.getWidth();
-  const pageH = pdf.internal.pageSize.getHeight();
-  const imgW = pageW - 8;
-  const imgH = Math.min(pageH - 8, (canvas.height * imgW) / canvas.width);
-  
-  pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
-  pdf.save('ResumeMint-' + type + '.pdf');
+    // 1. Check if the target exists
+    if (!target) {
+      alert("Error: Could not find the preview box (" + previewId + ") to generate PDF.");
+      return;
+    }
+
+    // 2. Check if the libraries are loaded
+    if (!window.html2canvas || !window.jspdf) {
+      alert('Error: PDF libraries (html2canvas or jspdf) are not loaded. Check your HTML file.');
+      return;
+    }
+
+    // 3. Generate the canvas
+    const canvas = await html2canvas(target, { 
+        scale: 1.5, 
+        useCORS: true, 
+        logging: false,
+        backgroundColor: '#ffffff'
+    });
+    
+    const imgData = canvas.toDataURL('image/jpeg', 0.85);
+    const { jsPDF } = window.jspdf;
+    
+    const pdf = type === 'card'
+      ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
+      : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const imgW = pageW - 8;
+    const imgH = Math.min(pageH - 8, (canvas.height * imgW) / canvas.width);
+    
+    pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
+    pdf.save('ResumeMint-' + type + '.pdf');
+
+  } catch (error) {
+    // This will catch any crash inside html2canvas or jspdf
+    alert("PDF Generation Failed: " + error.message);
+  }
 }
 
 function renderBilling() {
