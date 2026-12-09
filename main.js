@@ -495,35 +495,19 @@ async function verifyAndDownload() {
     return;
   }
 
-  if (btn) {
-      btn.disabled = true;
-      btn.innerText = "Verifying...";
-  }
-
-  // MUST BE YOUR API URL (with -api)
-  const base = 'https://resumemint-api.edwin-kereu.workers.dev';
+  if (btn) { btn.disabled = true; btn.innerText = "Verifying..."; }
 
   try {
-    const res = await fetch(base + '/api/verify', {
+    const res = await fetch(API_BASE_URL + '/api/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code, docType: typeof currentDownloadType !== 'undefined' ? currentDownloadType : 'Document' }) 
+        body: JSON.stringify({ code: code, docType: window.currentDocType || 'Document' }) 
     });
     
-    // --- THE FIX: Read as text first to avoid the crash ---
-    const textData = await res.text();
+    const rawText = await res.text();
+    if (!rawText) throw new Error("Empty response from Worker.");
     
-    if (!textData) {
-        throw new Error("Server returned an empty response. Status: " + res.status);
-    }
-
-    let data;
-    try {
-        data = JSON.parse(textData);
-    } catch (e) {
-        throw new Error("Server returned HTML instead of JSON. Did you hit the right URL?");
-    }
-    // ------------------------------------------------------
+    const data = JSON.parse(rawText);
     
     if (!data.success) {
         if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
@@ -533,13 +517,16 @@ async function verifyAndDownload() {
     
     // Success!
     if (btn) btn.innerText = "Generating...";
-    
     closeModal();
     if (input) input.value = ''; 
     
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    if (typeof deliverCatalogOrDocPDF === 'function') {
+    // Route to eBook download or Word Doc generation
+    if (window.pendingEbookFile) {
+        window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
+        window.pendingEbookFile = null;
+    } else if (typeof deliverCatalogOrDocPDF === 'function') {
         deliverCatalogOrDocPDF();
     }
     
@@ -547,7 +534,7 @@ async function verifyAndDownload() {
 
   } catch (error) {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-    alert('Real Error: ' + error.message); 
+    alert('Error: ' + error.message); 
   }
 }
 
@@ -652,48 +639,40 @@ function updateAdminPasswordSetting() {
 }
 
 async function generateAccessCode() {
-  const base = String(API_BASE_URL || CLOUD_SYNC_URL || '').replace(/\/$/, '');
-  if (!base) {
-    alert('Cloudflare Worker URL is missing.');
+  // Use ONLY your API URL (no fallbacks, no old routes)
+  const base = 'https://resumemint-api.edwin-kereu.workers.dev';
+  
+  try {
+    const res = await fetch(base + '/api/admin/generate-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    const data = await res.json();
+    
+    if (data.success && data.code) {
+      // We removed cloudOp and localStorage completely. 
+      // The code is already saved in Cloudflare D1.
+      
+      // If your app relies on 'validCodes' array for the UI, we add it locally just for display
+      if (typeof validCodes !== 'undefined' && Array.isArray(validCodes)) {
+         validCodes.push(data.code);
+      }
+      
+      // Update the UI Dashboard
+      if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
+      
+      alert('Generated cross-device code: ' + data.code);
+      return data.code;
+    } else {
+      alert('Error from API: ' + (data.error || data.msg || 'Could not generate code.'));
+      return '';
+    }
+  } catch (error) {
+    alert('Network Error: Could not connect to resumemint-api.');
     return '';
   }
-
-  const endpoints = ['/api/admin/generate-code', '/codes/generate'];
-  const errors = [];
-
-  for (let i = 0; i < endpoints.length; i++) {
-    const url = base + endpoints[i];
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const text = await res.text();
-      let data = {};
-      try { data = JSON.parse(text); } catch (_) {}
-
-      const foundCode = String(data.code || data.accessCode || '').trim().toUpperCase();
-      if (res.ok && foundCode) {
-        const existing = await cloudOp('validCodes');
-        const list = Array.isArray(existing) ? existing : validCodes;
-        if (!list.includes(foundCode)) list.push(foundCode);
-        validCodes = list;
-        localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-        await cloudOp('validCodes', 'PUT', validCodes);
-        renderAdminDashboard();
-        alert('Generated cross-device code: ' + foundCode);
-        return foundCode;
-      }
-      errors.push(endpoints[i] + ' -> HTTP ' + res.status + ' (' + (data.error || data.msg || text.slice(0, 80) || 'no code') + ')');
-    } catch (err) {
-      errors.push(endpoints[i] + ' -> Network/CORS error: ' + (err?.message || err));
-    }
-  }
-
-  alert('Worker failed:\n' + errors.join('\n'));
-  return '';
 }
-
 
 function saveAnnouncementSetting() {
   announcementText = (document.getElementById('adminAnnouncement')?.value || '').trim();
