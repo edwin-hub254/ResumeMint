@@ -498,19 +498,19 @@ async function verifyAndDownload() {
     alert("Code Verified! Preparing your document...");
 
     if (window.pendingEbookFile) {
-        // If it's an eBook, redirect to the API download link
-        window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
-        window.pendingEbookFile = null;
-        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+    // If it's an eBook, redirect to the API download link
+    window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
+    window.pendingEbookFile = null;
+    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+} else {
+    // BYPASS the missing function and call generateDocumentPDF directly!
+    if (typeof generateDocumentPDF === 'function') {
+        await generateDocumentPDF(currentDownloadType || 'cv');
     } else {
-        // If it's a CV/Card, generate the PDF
-        if (typeof deliverCatalogOrDocPDF === 'function') {
-            await deliverCatalogOrDocPDF();
-        } else {
-            alert("Error: deliverCatalogOrDocPDF function is missing!");
-        }
-        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+        alert("Error: generateDocumentPDF function is missing!");
     }
+    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+}
 
   } catch (error) {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
