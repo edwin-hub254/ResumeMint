@@ -464,6 +464,7 @@ function recordFailedAttempt(code, reason) {
   failedLogs.unshift({ code: code || 'N/A', reason: reason || 'Invalid code', time: new Date().toLocaleString() });
   failedLogs = failedLogs.slice(0, 30);
 }
+
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
@@ -479,13 +480,23 @@ async function verifyAndDownload() {
         body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' }) 
     });
     
+    // --- DIAGNOSTIC FIX ---
     const rawText = await res.text();
-    if (!rawText) throw new Error("Empty response from Worker.");
-    const data = JSON.parse(rawText);
+    if (!rawText || rawText.trim() === "") {
+        throw new Error("Empty response from server. Status: " + res.status);
+    }
+    
+    let data;
+    try {
+        data = JSON.parse(rawText);
+    } catch (e) {
+        throw new Error("Server returned non-JSON (Status " + res.status + "): " + rawText.substring(0, 50));
+    }
+    // ----------------------
     
     if (!data.success) {
         if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-        alert(data.msg || 'Invalid or already used access code.');
+        alert(data.msg || data.error || 'Invalid or already used access code.');
         return; 
     }
     
@@ -506,14 +517,8 @@ async function verifyAndDownload() {
 
   } catch (error) {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-    alert('Error: ' + error.message); 
+    alert('Real Error: ' + error.message); 
   }
-}
-
-function deliverCatalogOrDocPDF() {
-  const cat = currentDownloadType;
-  if (cat === 'ebooks' || cat === 'study' || cat === 'magazine') return;
-  generateDocumentPDF(cat || 'cv');
 }
 
 async function generateDocumentPDF(type) {
