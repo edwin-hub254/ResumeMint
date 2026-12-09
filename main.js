@@ -2,6 +2,95 @@
 // 1. CONFIGURATION & GLOBAL VARIABLES
 // ==========================================
 const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
+// ==========================================
+// SMART JOB DICTIONARY (For Auto-Fill)
+// ==========================================
+const JOB_PROFILES = [
+  {
+    keywords: ['developer', 'software', 'engineer', 'programmer', 'it ', 'tech', 'web'],
+    summary: 'Detail-oriented Software Engineer with a strong foundation in building scalable web applications. Proficient in modern programming languages and frameworks, with a passion for writing clean code, solving complex problems, and delivering high-quality digital solutions.',
+    skills: 'JavaScript, Python, React, Node.js, API Integration, Database Management, Problem Solving, Agile Methodologies, Git Version Control.'
+  },
+  {
+    keywords: ['manager', 'director', 'lead', 'head', 'supervisor', 'operations'],
+    summary: 'Results-driven Operations Manager with extensive experience in leading cross-functional teams and optimizing daily workflows. Proven track record of improving operational efficiency, reducing costs, and driving team performance to meet organizational goals.',
+    skills: 'Team Leadership, Strategic Planning, Process Improvement, Project Management, Conflict Resolution, Budgeting, Performance Tracking, Communication.'
+  },
+  {
+    keywords: ['sales', 'marketing', 'business', 'account', 'executive'],
+    summary: 'Dynamic Sales & Marketing Professional with a proven ability to build strong client relationships and drive revenue growth. Skilled in identifying market opportunities, executing strategic campaigns, and exceeding sales targets through effective communication and negotiation.',
+    skills: 'B2B Sales, Market Research, Digital Marketing, Client Relationship Management, Negotiation, Lead Generation, CRM Software, Public Speaking.'
+  },
+  {
+    keywords: ['accountant', 'finance', 'auditor', 'bookkeeper', 'financial'],
+    summary: 'Highly analytical Finance Professional with a strong background in financial reporting, auditing, and compliance. Adept at managing budgets, reconciling accounts, and providing actionable financial insights to support strategic business decisions.',
+    skills: 'Financial Reporting, Auditing, Budgeting, Tax Preparation, QuickBooks, Excel (Advanced), Risk Assessment, Attention to Detail.'
+  },
+  {
+    keywords: ['admin', 'assistant', 'secretary', 'receptionist', 'clerk', 'support'],
+    summary: 'Organized and proactive Administrative Professional with a talent for streamlining office operations and providing top-tier support to executives. Skilled in schedule management, correspondence, and ensuring a smooth daily workflow.',
+    skills: 'Office Management, Data Entry, Schedule Coordination, Customer Service, Microsoft Office Suite, Confidentiality, Event Planning.'
+  },
+  {
+    keywords: ['customer', 'service', 'care', 'help desk'],
+    summary: 'Empathetic and solution-focused Customer Service Specialist dedicated to delivering exceptional client experiences. Skilled in resolving complex issues, managing high-volume inquiries, and maintaining strong customer satisfaction ratings.',
+    skills: 'Active Listening, Conflict Resolution, CRM Systems, Product Knowledge, Patience, Clear Communication, Multitasking.'
+  },
+  {
+    keywords: ['teacher', 'education', 'tutor', 'lecturer', 'trainer'],
+    summary: 'Passionate Educator dedicated to fostering a positive and engaging learning environment. Skilled in curriculum development, classroom management, and adapting teaching methods to meet diverse student needs to ensure academic success.',
+    skills: 'Lesson Planning, Classroom Management, Student Assessment, Curriculum Development, Public Speaking, Mentoring, Patience.'
+  }
+];
+
+// The default fallback if no match is found
+const DEFAULT_PROFILE = {
+  summary: 'Highly motivated professional with a strong track record of delivering results. Possesses excellent communication skills, a proactive attitude, and the ability to adapt quickly to new challenges in dynamic environments.',
+  skills: 'Communication, Teamwork, Problem Solving, Time Management, Adaptability, Critical Thinking, Microsoft Office.'
+};
+function suggestCVContent() {
+  const roleInput = document.getElementById('cvRole')?.value || '';
+  const summaryInput = document.getElementById('cvSummary');
+  const skillsInput = document.getElementById('cvSkills');
+  
+  if (!summaryInput || !skillsInput) return;
+
+  const cleanRole = roleInput.toLowerCase().trim();
+  let matchedProfile = null;
+
+  // 1. Search the dictionary for a keyword match
+  if (cleanRole.length > 2) {
+    for (const profile of JOB_PROFILES) {
+      if (profile.keywords.some(kw => cleanRole.includes(kw))) {
+        matchedProfile = profile;
+        break;
+      }
+    }
+  }
+
+  // 2. If no match, use the default profile
+  if (!matchedProfile) {
+    matchedProfile = DEFAULT_PROFILE;
+  }
+
+  // 3. Populate the fields
+  summaryInput.value = matchedProfile.summary;
+  skillsInput.value = matchedProfile.skills;
+
+  // 4. Trigger the preview update
+  updateCV();
+  
+  // 5. Flash the inputs to show the user it worked
+  summaryInput.style.transition = "background-color 0.3s";
+  skillsInput.style.transition = "background-color 0.3s";
+  summaryInput.style.backgroundColor = "#ccfbf1";
+  skillsInput.style.backgroundColor = "#ccfbf1";
+  setTimeout(() => {
+    summaryInput.style.backgroundColor = "";
+    skillsInput.style.backgroundColor = "";
+  }, 1000);
+}
+
 const DEFAULT_SINGLE_PRICE = 50;
 const DEFAULT_BUNDLE_PRICE = 80;
 const DEFAULT_EBOOK_PRICE = 50;
@@ -183,7 +272,15 @@ function buildCVForm() {
   container.innerHTML =
     '<div class="form-panel">' +
       '<div class="form-group"><label>Full Name</label><input type="text" id="cvName" placeholder="e.g. Edwin Kereu" oninput="updateCV()" /></div>' +
-      '<div class="form-group"><label>Job Title / Target Role</label><input type="text" id="cvRole" placeholder="e.g. Operations & Logistics Specialist" oninput="updateCV()" /></div>' +
+      
+      // UPDATED: Added flex layout and Auto-Fill button
+      '<div class="form-group"><label>Job Title / Target Role</label>' +
+        '<div style="display: flex; gap: 8px; align-items: center;">' +
+          '<input type="text" id="cvRole" placeholder="e.g. Operations & Logistics Specialist" oninput="updateCV()" style="flex: 1;" />' +
+          '<button type="button" class="btn outline" onclick="suggestCVContent()" style="white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;">✨ Auto-Fill</button>' +
+        '</div>' +
+      '</div>' +
+      
       '<div class="form-group"><label>Phone, Email & Location</label><input type="text" id="cvContact" placeholder="+254 700 000 000 | email@example.com | Nairobi" oninput="updateCV()" /></div>' +
       '<div class="form-group"><label>Profile Photo Dropdown</label>' +
         '<select id="cvPhotoMode" onchange="toggleCVPhotoSource(); updateCV();">' +
@@ -196,7 +293,10 @@ function buildCVForm() {
           '<input type="file" id="cvPhotoFile" accept="image/*" onchange="handleCVPhotoUpload(this)" />' +
         '</div>' +
       '</div>' +
-      '<div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Concise career summary..." oninput="updateCV()"></textarea></div>' +
+      
+      // UPDATED: Added rows="4" for better visibility of the generated text
+      '<div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Concise career summary..." oninput="updateCV()" rows="4"></textarea></div>' +
+      
       '<div class="form-group"><label>Work Experience</label><textarea id="cvExp" placeholder="Role, Organization, Dates, Key achievements..." oninput="updateCV()"></textarea></div>' +
       '<div class="form-group"><label>Education & Certifications</label><textarea id="cvEdu" placeholder="Institution, Qualification, Year..." oninput="updateCV()"></textarea></div>' +
       '<div class="form-group"><label>Skills</label><input type="text" id="cvSkills" placeholder="Operations, Reporting, Excel, Customer Care..." oninput="updateCV()" /></div>' +
@@ -205,13 +305,6 @@ function buildCVForm() {
     '</div>' +
     '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="cvPreview"></div></div>';
   updateCV();
-}
-
-let cvUploadedPhotoData = '';
-function toggleCVPhotoSource() {
-  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
-  const row = document.getElementById('cvUploadRow');
-  if (row) row.style.display = mode === 'upload' ? 'flex' : 'none';
 }
 
 function handleCVPhotoUpload(input) {
