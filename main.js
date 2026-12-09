@@ -407,9 +407,17 @@ function updateCover() {
     '<p>Sincerely,<br/><strong>' + sender + '</strong></p>';
 }
 
+// ==========================================
+// BUSINESS CARD BUILDER (Complete Logic)
+// ==========================================
+
+// Global variable to hold uploaded logo data
+let cardUploadedLogoData = '';
+
 function buildCardForm() {
   const container = document.getElementById('cardBuilder');
   if (!container) return;
+  
   container.innerHTML =
     '<div class="builder-container">' +
       '<div class="form-panel">' +
@@ -418,24 +426,84 @@ function buildCardForm() {
         '<div class="form-group"><label>Phone</label><input type="text" id="cardPhone" placeholder="+254 700 000 000" oninput="updateCard()" /></div>' +
         '<div class="form-group"><label>Email / Website</label><input type="text" id="cardEmail" placeholder="name@domain.com" oninput="updateCard()" /></div>' +
         
-        // FIXED: Added id="cardBgColor" and oninput="applyCardBackground(this.value)"
-        '<div class="form-group"><label>Card Background Color</label><input type="color" id="cardBgColor" class="doc-bg-picker" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" oninput="applyCardBackground(this.value)" /></div>' +
+        // Logo Dropdown
+        '<div class="form-group"><label>Business Logo / Icon</label>' +
+          '<select id="cardLogoMode" onchange="toggleCardLogoSource(); updateCard();">' +
+            '<option value="none">No Logo</option>' +
+            '<option value="briefcase">💼 Briefcase (Professional)</option>' +
+            '<option value="globe">🌐 Globe (Global/Web)</option>' +
+            '<option value="phone">📞 Phone (Communication)</option>' +
+            '<option value="email">✉️ Email (Contact)</option>' +
+            '<option value="star">⭐ Star (Premium)</option>' +
+            '<option value="upload">Upload Custom Logo</option>' +
+          '</select>' +
+          '<div class="photo-upload-row" id="cardLogoUploadRow" style="display:none; margin-top: 10px;">' +
+            '<input type="file" id="cardLogoFile" accept="image/*" onchange="handleCardLogoUpload(this)" />' +
+          '</div>' +
+        '</div>' +
+
+        // Background Color Picker
+        '<div class="form-group"><label>Card Background Color</label><input type="color" id="cardBgColor" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" oninput="applyCardBackground(this.value)" /></div>' +
         
         '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'card\')">Download Business Card PDF (KES ' + singleDocPrice + ')</button>' +
       '</div>' +
-      '<div class="preview-panel"><div class="doc-preview business-card-box doc-styled-target" id="cardPreview"></div></div>' +
+      '<div class="preview-panel"><div class="doc-preview business-card-box doc-styled-target" id="cardPreview" style="background-color: #ffffff;"></div></div>' +
     '</div>';
   updateCard();
 }
 
+// Logo Helper Functions
+function toggleCardLogoSource() {
+  const mode = document.getElementById('cardLogoMode')?.value || 'none';
+  const row = document.getElementById('cardLogoUploadRow');
+  if (row) row.style.display = mode === 'upload' ? 'block' : 'none';
+}
+
+function handleCardLogoUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    cardUploadedLogoData = String(reader.result || '');
+    updateCard();
+  };
+  reader.readAsDataURL(file);
+}
+
+function getCardLogoHtml() {
+  const mode = document.getElementById('cardLogoMode')?.value || 'none';
+  const color = document.getElementById('cardPreview')?.style.color || '#1e293b';
+  
+  if (mode === 'upload' && cardUploadedLogoData) {
+    return '<img src="' + cardUploadedLogoData + '" style="max-height: 45px; max-width: 120px; object-fit: contain; margin-bottom: 12px; display: block;" />';
+  }
+  
+  let svg = '';
+  if (mode === 'briefcase') {
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>';
+  } else if (mode === 'globe') {
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>';
+  } else if (mode === 'phone') {
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
+  } else if (mode === 'email') {
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>';
+  } else if (mode === 'star') {
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+  }
+
+  if (svg) {
+    return '<div style="margin-bottom: 12px;">' + svg + '</div>';
+  }
+  return '';
+}
+
+// Background Color Function
 function applyCardBackground(color) {
     const preview = document.getElementById('cardPreview');
     if (!preview) return;
     
-    // 1. Apply the background color to the preview card
     preview.style.backgroundColor = color;
     
-    // 2. Smart Text Color (Calculates brightness to switch between black and white text)
     const hex = color.replace('#', '');
     const r = parseInt(hex.substring(0, 2), 16);
     const g = parseInt(hex.substring(2, 4), 16);
@@ -443,36 +511,32 @@ function applyCardBackground(color) {
     const brightness = (r * 299 + g * 587 + b * 114) / 1000;
     
     if (brightness < 128) {
-        // If the background is dark, make the text white
         preview.style.color = '#ffffff'; 
     } else {
-        // If the background is light, keep the text dark
         preview.style.color = '#1e293b'; 
     }
 }
 
+// Preview Renderer
 function updateCard() {
   const el = document.getElementById('cardPreview');
   if (!el) return;
+  
   const name = document.getElementById('cardName')?.value || 'Your Name';
   const title = document.getElementById('cardTitle')?.value || 'Role / Tagline';
   const phone = document.getElementById('cardPhone')?.value || '+254 700 000 000';
   const email = document.getElementById('cardEmail')?.value || 'you@example.com';
-  const tpl = document.getElementById('cardTemplate')?.value || 'sidebar-left';
   
-  if (tpl === 'header-band') {
-    el.innerHTML =
-      '<div class="doc-header-band" style="margin-bottom:10px;padding:12px;"><h4 style="margin:0;">' + name + '</h4><div style="font-size:0.85em;">' + title + '</div></div>' +
-      '<div style="font-size:0.88em;"><div>' + phone + '</div><div>' + email + '</div></div>';
-  } else {
-    el.innerHTML =
-      '<div style="border-left:4px solid var(--doc-accent,#0f766e);padding-left:12px;">' +
-        '<h4 style="margin:0;">' + name + '</h4>' +
-        '<div style="font-size:0.85em;opacity:0.85;margin-bottom:10px;">' + title + '</div>' +
-        '<div style="font-size:0.85em;">' + phone + '</div>' +
-        '<div style="font-size:0.85em;">' + email + '</div>' +
-      '</div>';
-  }
+  const logoHtml = getCardLogoHtml();
+
+  el.innerHTML =
+    '<div style="border-left:4px solid var(--doc-accent,#0f766e); padding-left:16px; height: 100%; display: flex; flex-direction: column; justify-content: center;">' +
+      logoHtml +
+      '<h4 style="margin:0; font-size: 1.3em;">' + name + '</h4>' +
+      '<div style="font-size:0.9em;opacity:0.85;margin-bottom:12px;">' + title + '</div>' +
+      '<div style="font-size:0.9em; margin-top: auto;">' + phone + '</div>' +
+      '<div style="font-size:0.9em;">' + email + '</div>' +
+    '</div>';
 }
 
 function buildLetterheadForm() {
