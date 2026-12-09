@@ -500,37 +500,38 @@ async function verifyAndDownload() {
       btn.innerText = "Verifying...";
   }
 
-  const base = 'https://resumemint.edwin-kereu.workers.dev';
+  // MUST BE YOUR API URL (with -api)
+  const base = 'https://resumemint-api.edwin-kereu.workers.dev';
 
   try {
-  const res = await fetch(base + '/api/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, docType: typeof currentDownloadType !== 'undefined' ? currentDownloadType : 'Document' }) 
-  });
-  
-  // --- NEW FIX: Read response as text first ---
-  const textData = await res.text();
-  
-  if (!textData) {
-      throw new Error("Cloudflare Worker returned an empty response.");
-  }
+    const res = await fetch(base + '/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, docType: typeof currentDownloadType !== 'undefined' ? currentDownloadType : 'Document' }) 
+    });
+    
+    // --- THE FIX: Read as text first to avoid the crash ---
+    const textData = await res.text();
+    
+    if (!textData) {
+        throw new Error("Server returned an empty response. Status: " + res.status);
+    }
 
-  let data;
-  try {
-      data = JSON.parse(textData);
-  } catch (e) {
-      throw new Error("Worker did not return valid JSON. It returned: " + textData.substring(0, 50));
-  }
-  // --------------------------------------------
-  
-  if (!data.success) {
-      if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-      alert(data.msg || 'Invalid or already used access code.');
-      return; 
-  }
-  
-  // ... rest of your success code ...
+    let data;
+    try {
+        data = JSON.parse(textData);
+    } catch (e) {
+        throw new Error("Server returned HTML instead of JSON. Did you hit the right URL?");
+    }
+    // ------------------------------------------------------
+    
+    if (!data.success) {
+        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+        alert(data.msg || 'Invalid or already used access code.');
+        return; 
+    }
+    
+    // Success!
     if (btn) btn.innerText = "Generating...";
     
     closeModal();
@@ -546,7 +547,6 @@ async function verifyAndDownload() {
 
   } catch (error) {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-    // This will show us the exact error!
     alert('Real Error: ' + error.message); 
   }
 }
