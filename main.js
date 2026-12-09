@@ -272,16 +272,13 @@ function buildCVForm() {
   container.innerHTML =
     '<div class="form-panel">' +
       '<div class="form-group"><label>Full Name</label><input type="text" id="cvName" placeholder="e.g. Edwin Kereu" oninput="updateCV()" /></div>' +
-      
       '<div class="form-group"><label>Job Title / Target Role</label>' +
         '<div style="display: flex; gap: 8px; align-items: center;">' +
           '<input type="text" id="cvRole" placeholder="e.g. Operations & Logistics Specialist" oninput="updateCV()" style="flex: 1;" />' +
           '<button type="button" class="btn outline" onclick="suggestCVContent()" style="white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;">✨ Auto-Fill</button>' +
         '</div>' +
       '</div>' +
-
       '<div class="form-group"><label>Phone, Email & Location</label><input type="text" id="cvContact" placeholder="+254 700 000 000 | email@example.com | Nairobi" oninput="updateCV()" /></div>' +
-      
       '<div class="form-group"><label>CV Template Style</label>' +
         '<select id="cvTemplate" onchange="updateCV()">' +
           '<option value="executive">Executive Top Photo</option>' +
@@ -291,7 +288,6 @@ function buildCVForm() {
           '<option value="classic">Classic Formal</option>' +
         '</select>' +
       '</div>' +
-
       '<div class="form-group"><label>Profile Photo</label>' +
         '<select id="cvPhotoMode" onchange="toggleCVPhotoSource(); updateCV();">' +
           '<option value="none">No Photo</option>' +
@@ -303,14 +299,11 @@ function buildCVForm() {
           '<input type="file" id="cvPhotoFile" accept="image/*" onchange="handleCVPhotoUpload(this)" />' +
         '</div>' +
       '</div>' +
-      
       '<div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Concise career summary..." oninput="updateCV()" rows="4"></textarea></div>' +
       '<div class="form-group"><label>Work Experience</label><textarea id="cvExp" placeholder="Role, Organization, Dates, Key achievements..." oninput="updateCV()"></textarea></div>' +
       '<div class="form-group"><label>Education & Certifications</label><textarea id="cvEdu" placeholder="Institution, Qualification, Year..." oninput="updateCV()"></textarea></div>' +
       '<div class="form-group"><label>Skills</label><input type="text" id="cvSkills" placeholder="Operations, Reporting, Excel, Customer Care..." oninput="updateCV()" /></div>' +
       '<div class="form-group"><label>Referees</label><textarea id="cvRefs" placeholder="Name, Title, Organization, Phone/Email..." oninput="updateCV()"></textarea></div>' +
-      
-      // TWO DOWNLOAD BUTTONS
       '<button type="button" class="btn primary" style="width:100%; margin-bottom: 10px;" onclick="requestDownload(\'cv\')">Download Premium PDF (KES ' + singleDocPrice + ')</button>' +
       '<button type="button" class="btn outline" style="width:100%; border: 2px solid #10b981; color: #10b981;" onclick="downloadATSWordCV()">📄 Download Free ATS-Friendly Word Doc</button>' +
     '</div>' +
@@ -318,59 +311,46 @@ function buildCVForm() {
   updateCV();
 }
 
-      // TEMPLATE SELECTOR - Matches your exact options
-      '<div class="form-group"><label>CV Template Style</label>' +
-        '<select id="cvTemplate" onchange="updateCV()">' +
-          '<option value="sidebar_pro">Sidebar Pro (Left Sidebar)</option>' +
-          '<option value="executive">Executive Top Photo</option>' +
-          '<option value="accent_banner">Top Accent Banner</option>' +
-          '<option value="modern_clean">Modern Clean</option>' +
-          '<option value="classic">Classic Formal</option>' +
-        '</select>' +
-      '</div>' +
+async function downloadATSWordCV() {
+  if (!window.docx) {
+    alert("Word generator is loading. Please wait and try again.");
+    return;
+  }
+  
+  const { Document, Packer, Paragraph, AlignmentType, HeadingLevel } = window.docx;
+  
+  const name = document.getElementById('cvName')?.value || 'Your Name';
+  const role = document.getElementById('cvRole')?.value || 'Professional';
+  const contact = document.getElementById('cvContact')?.value || '';
+  const summary = document.getElementById('cvSummary')?.value || '';
+  const exp = document.getElementById('cvExp')?.value || '';
+  const edu = document.getElementById('cvEdu')?.value || '';
+  const skills = document.getElementById('cvSkills')?.value || '';
+  const refs = document.getElementById('cvRefs')?.value || '';
 
-      '<div class="form-group"><label>Profile Photo</label>' +
-        '<select id="cvPhotoMode" onchange="toggleCVPhotoSource(); updateCV();">' +
-          '<option value="none">No Photo</option>' +
-          '<option value="avatar-classic">Classic Portrait Avatar</option>' +
-          '<option value="avatar-modern">Modern Executive Avatar</option>' +
-          '<option value="upload">Upload Custom Photo</option>' +
-        '</select>' +
-        '<div class="photo-upload-row" id="cvUploadRow" style="display:none; margin-top: 10px;">' +
-          '<input type="file" id="cvPhotoFile" accept="image/*" onchange="handleCVPhotoUpload(this)" />' +
-        '</div>' +
-      '</div>' +
-      
-      '<div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Concise career summary..." oninput="updateCV()" rows="4"></textarea></div>' +
-      '<div class="form-group"><label>Work Experience</label><textarea id="cvExp" placeholder="Role, Organization, Dates, Key achievements..." oninput="updateCV()"></textarea></div>' +
-      '<div class="form-group"><label>Education & Certifications</label><textarea id="cvEdu" placeholder="Institution, Qualification, Year..." oninput="updateCV()"></textarea></div>' +
-      '<div class="form-group"><label>Skills</label><input type="text" id="cvSkills" placeholder="Operations, Reporting, Excel, Customer Care..." oninput="updateCV()" /></div>' +
-      '<div class="form-group"><label>Referees</label><textarea id="cvRefs" placeholder="Name, Title, Organization, Phone/Email..." oninput="updateCV()"></textarea></div>' +
-      
-      '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'cv\')">Download CV PDF (KES ' + singleDocPrice + ')</button>' +
-    '</div>' +
-    '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="cvPreview"></div></div>';
-  updateCV();
-}
+  const doc = new Document({
+    sections: [{
+      properties: {},
+      children: [
+        new Paragraph({ text: name.toUpperCase(), heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER }),
+        new Paragraph({ text: role, alignment: AlignmentType.CENTER }),
+        new Paragraph({ text: contact, alignment: AlignmentType.CENTER, spacing: { after: 400 } }),
+        new Paragraph({ text: "PROFESSIONAL SUMMARY", heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: summary, spacing: { after: 200 } }),
+        new Paragraph({ text: "WORK EXPERIENCE", heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: exp, spacing: { after: 200 } }),
+        new Paragraph({ text: "EDUCATION", heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: edu, spacing: { after: 200 } }),
+        new Paragraph({ text: "SKILLS", heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: skills, spacing: { after: 200 } }),
+        new Paragraph({ text: "REFEREES", heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: refs })
+      ]
+    }]
+  });
 
-
-function handleCVPhotoUpload(input) {
-  const file = input?.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    cvUploadedPhotoData = String(reader.result || '');
-    updateCV();
-  };
-  reader.readAsDataURL(file);
-}
-
-function getCVPhotoSrc() {
-  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
-  if (mode === 'upload' && cvUploadedPhotoData) return cvUploadedPhotoData;
-  if (mode === 'avatar-classic') return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e2e8f0"/><circle cx="60" cy="45" r="21" fill="#334155"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#334155"/></svg>');
-  if (mode === 'avatar-modern') return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#ccfbf1"/><circle cx="60" cy="45" r="21" fill="#0f766e"/><path d="M22 104c6-20 22-30 38-30s32 10 38 30" fill="#0f766e"/></svg>');
-  return '';
+  const blob = await Packer.toBlob(doc);
+  saveAs(blob, name.replace(/\s+/g, '_') + '_ATS_Resume.docx');
 }
 
 function updateCV() {
@@ -389,7 +369,6 @@ function updateCV() {
   const tpl = document.getElementById('cvTemplate')?.value || 'executive';
   const photo = getCVPhotoSrc();
   
-  // --- FIX: Read the color pickers so changes happen instantly ---
   const box = document.querySelector('.doc-customizer[data-doc-type="cv"]');
   const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
   const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
@@ -403,7 +382,6 @@ function updateCV() {
   const photoHtml = photo ? '<img src="' + photo + '" alt="Profile" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />' : '';
   const refLines = refs.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => '<div style="margin-bottom: 4px;">' + l + '</div>').join('');
 
-  // Use the variable colors in your templates
   if (tpl === 'sidebar_pro') {
     el.innerHTML =
       '<div style="display: flex; gap: 20px; min-height: 100%;">' +
@@ -422,8 +400,7 @@ function updateCV() {
           '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Referees</h4><div>' + refLines + '</div>' +
         '</div>' +
       '</div>';
-  } 
-  else if (tpl === 'executive') {
+  } else if (tpl === 'executive') {
     el.innerHTML =
       '<div style="background-color: ' + accentColor + '; color: white; padding: 30px; border-radius: 8px; display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">' +
         (photoHtml ? '<div>' + photoHtml + '</div>' : '') +
@@ -440,8 +417,7 @@ function updateCV() {
         '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
         '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Referees</h4><div>' + refLines + '</div>' +
       '</div>';
-  }
-  else if (tpl === 'accent_banner') {
+  } else if (tpl === 'accent_banner') {
     el.innerHTML =
       '<div style="border-top: 10px solid ' + accentColor + '; padding-top: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px;">' +
         (photoHtml ? '<div>' + photoHtml + '</div>' : '') +
@@ -458,8 +434,7 @@ function updateCV() {
         '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
         '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Referees</h4><div>' + refLines + '</div>' +
       '</div>';
-  }
-  else if (tpl === 'modern_clean') {
+  } else if (tpl === 'modern_clean') {
     el.innerHTML =
       '<div style="text-align: center; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;">' +
         (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
@@ -474,8 +449,7 @@ function updateCV() {
         '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
         '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Referees</h4><div>' + refLines + '</div>' +
       '</div>';
-  }
-  else {
+  } else {
     el.innerHTML =
       '<div style="text-align: center; margin-bottom: 20px;">' +
         (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
@@ -493,7 +467,6 @@ function updateCV() {
       '</div>';
   }
 }
-
   // ==========================================
   // 4. MODERN CLEAN (Minimalist)
   // ==========================================
