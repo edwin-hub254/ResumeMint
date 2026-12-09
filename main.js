@@ -488,72 +488,74 @@ function recordFailedAttempt(code, reason) {
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
+  
+  // Find the verify button to show loading state
+  const btn = document.querySelector('button[onclick="verifyAndDownload()"]');
+
   if (!code) {
-    recordFailedAttempt('', 'Empty code');
+    if(typeof recordFailedAttempt === 'function') recordFailedAttempt('', 'Empty code');
     alert('Please enter an access code.');
     return;
   }
 
-  let verified = false;
-  const base = String(API_BASE_URL || CLOUD_SYNC_URL || '').replace(/\/$/, '');
+  // 1. INSTANT FEEDBACK: Show user it's working
+  if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Verifying Code...";
+  }
 
-  if (base) {
-    try {
-      const res = await fetch(base + '/api/verify', {
+  const base = 'https://resumemint.edwin-kereu.workers.dev';
+
+  try {
+    // 2. Ask Cloudflare D1 Database to verify the code
+    const res = await fetch(base + '/api/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, docType: currentDownloadType || 'Document' })
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if (data && data.success === false) {
-          recordFailedAttempt(code, data.msg || 'Invalid or already used code');
-          alert(data.msg || 'Invalid or already used access code.');
-          return;
-        }
-        if (data && data.success === true) {
-          verified = true;
-        }
-      }
-    } catch (_) {}
+        body: JSON.stringify({ code: code, docType: typeof currentDownloadType !== 'undefined' ? currentDownloadType : 'Document' }) 
+    });
+    
+    const data = await res.json();
+    
+    // 3. If invalid, stop and reset button
+    if (!data.success) {
+        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+        if(typeof recordFailedAttempt === 'function') recordFailedAttempt(code, data.msg || 'Invalid code');
+        alert(data.msg || 'Invalid or already used access code.');
+        return; 
+    }
+    
+    // 4. Success! Update button and trigger download
+    if (btn) btn.innerText = "Generating File...";
+    
+    // Keep your local analytics (optional, but safe since it doesn't block anything)
+    if (!usedCodes.includes(code)) usedCodes.push(code);
+    downloads += 1;
+    successfulDownloads += 1;
+    revenue += Number(singleDocPrice || 50);
+    
+    localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
+    localStorage.setItem('rm_downloads', String(downloads));
+    localStorage.setItem('rm_success_downloads', String(successfulDownloads));
+    localStorage.setItem('rm_revenue', String(revenue));
+
+    // Close modal and clear input
+    closeModal();
+    if (input) input.value = '';
+    
+    // Add a tiny delay so the phone screen can update the button text 
+    // before the heavy document generation starts.
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // Trigger the download
+    deliverCatalogOrDocPDF();
+
+    // Reset button
+    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+
+  } catch (error) {
+    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+    alert('Network error. Please check your internet connection and try again.');
   }
-
-  if (!verified) {
-    if (usedCodes.includes(code)) {
-      recordFailedAttempt(code, 'Code already used');
-      alert('This code has already been used.');
-      return;
-    }
-    if (!validCodes.includes(code)) {
-      const latestRemoteCodes = await cloudOp('validCodes');
-      if (Array.isArray(latestRemoteCodes)) {
-        validCodes = latestRemoteCodes;
-        localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-      }
-    }
-    if (!validCodes.includes(code)) {
-      recordFailedAttempt(code, 'Invalid or unrecognized code');
-      alert('Invalid or unrecognized access code.');
-      return;
-    }
-    validCodes = validCodes.filter((c) => c !== code);
-    localStorage.setItem('rm_codes', JSON.stringify(validCodes));
-    cloudOp('validCodes', 'PUT', validCodes);
-  }
-
-  if (!usedCodes.includes(code)) usedCodes.push(code);
-  downloads += 1;
-  successfulDownloads += 1;
-  revenue += Number(singleDocPrice || 50);
-  localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
-  localStorage.setItem('rm_downloads', String(downloads));
-  localStorage.setItem('rm_success_downloads', String(successfulDownloads));
-  localStorage.setItem('rm_revenue', String(revenue));
-  syncAnalyticsBackground();
-
-  closeModal();
-  if (input) input.value = '';
-  deliverCatalogOrDocPDF();
 }
 
 function deliverCatalogOrDocPDF() {
