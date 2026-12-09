@@ -266,48 +266,56 @@ function applyDocStyle(type) {
   if (type === 'letterhead') updateLetterhead();
 }
 
-function buildCVForm() {
+
+  
+  function buildCVForm() {
   const container = document.getElementById('cvBuilder');
   if (!container) return;
   container.innerHTML =
-    '<div class="form-panel">' +
-      '<div class="form-group"><label>Full Name</label><input type="text" id="cvName" placeholder="e.g. Edwin Kereu" oninput="updateCV()" /></div>' +
-      '<div class="form-group"><label>Job Title / Target Role</label>' +
-        '<div style="display: flex; gap: 8px; align-items: center;">' +
-          '<input type="text" id="cvRole" placeholder="e.g. Operations & Logistics Specialist" oninput="updateCV()" style="flex: 1;" />' +
-          '<button type="button" class="btn outline" onclick="suggestCVContent()" style="white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;">✨ Auto-Fill</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="form-group"><label>Phone, Email & Location</label><input type="text" id="cvContact" placeholder="+254 700 000 000 | email@example.com | Nairobi" oninput="updateCV()" /></div>' +
-      '<div class="form-group"><label>CV Template Style</label>' +
-        '<select id="cvTemplate" onchange="updateCV()">' +
-          '<option value="executive">Executive Top Photo</option>' +
-          '<option value="sidebar_pro">Sidebar Pro (Left Sidebar)</option>' +
-          '<option value="accent_banner">Top Accent Banner</option>' +
-          '<option value="modern_clean">Modern Clean</option>' +
-          '<option value="classic">Classic Formal</option>' +
-        '</select>' +
-      '</div>' +
-      '<div class="form-group"><label>Profile Photo</label>' +
-        '<select id="cvPhotoMode" onchange="toggleCVPhotoSource(); updateCV();">' +
-          '<option value="none">No Photo</option>' +
-          '<option value="avatar-classic">Classic Portrait Avatar</option>' +
-          '<option value="avatar-modern">Modern Executive Avatar</option>' +
-          '<option value="upload">Upload Custom Photo</option>' +
-        '</select>' +
-        '<div class="photo-upload-row" id="cvUploadRow" style="display:none; margin-top: 10px;">' +
-          '<input type="file" id="cvPhotoFile" accept="image/*" onchange="handleCVPhotoUpload(this)" />' +
-        '</div>' +
-      '</div>' +
-      '<div class="form-group"><label>Professional Summary</label><textarea id="cvSummary" placeholder="Concise career summary..." oninput="updateCV()" rows="4"></textarea></div>' +
-      '<div class="form-group"><label>Work Experience</label><textarea id="cvExp" placeholder="Role, Organization, Dates, Key achievements..." oninput="updateCV()"></textarea></div>' +
-      '<div class="form-group"><label>Education & Certifications</label><textarea id="cvEdu" placeholder="Institution, Qualification, Year..." oninput="updateCV()"></textarea></div>' +
-      '<div class="form-group"><label>Skills</label><input type="text" id="cvSkills" placeholder="Operations, Reporting, Excel, Customer Care..." oninput="updateCV()" /></div>' +
-      '<div class="form-group"><label>Referees</label><textarea id="cvRefs" placeholder="Name, Title, Organization, Phone/Email..." oninput="updateCV()"></textarea></div>' +
-      '<button type="button" class="btn primary" style="width:100%; margin-bottom: 10px;" onclick="requestDownload(\'cv\')">Download Premium PDF (KES ' + singleDocPrice + ')</button>' +
-      '<button type="button" class="btn outline" style="width:100%; border: 2px solid #10b981; color: #10b981;" onclick="downloadATSWordCV()">📄 Download Free ATS-Friendly Word Doc</button>' +
-    '</div>' +
-    '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="cvPreview"></div></div>';
+    "<div class='form-panel'>" +
+      "<div class='form-group'><label>Full Name</label><input type='text' id='cvName' placeholder='e.g. Edwin Kereu' oninput='updateCV()' /></div>" +
+      
+      "<div class='form-group'><label>Job Title / Target Role</label>" +
+        "<div style='display: flex; gap: 8px; align-items: center;'>" +
+          "<input type='text' id='cvRole' placeholder='e.g. Operations & Logistics Specialist' oninput='updateCV()' style='flex: 1;' />" +
+          "<button type='button' class='btn outline' onclick='suggestCVContent()' style='white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;'>✨ Auto-Fill</button>" +
+        "</div>" +
+      "</div>" +
+      
+      "<div class='form-group'><label>Phone, Email & Location</label><input type='text' id='cvContact' placeholder='+254 700 000 000 | email@example.com | Nairobi' oninput='updateCV()' /></div>" +
+      
+      "<div class='form-group'><label>CV Template Style</label>" +
+        "<select id='cvTemplate' onchange='updateCV()'>" +
+          "<option value='executive'>Executive Top Photo</option>" +
+          "<option value='sidebar_pro'>Sidebar Pro (Left Sidebar)</option>" +
+          "<option value='accent_banner'>Top Accent Banner</option>" +
+          "<option value='modern_clean'>Modern Clean</option>" +
+          "<option value='classic'>Classic Formal</option>" +
+        "</select>" +
+      "</div>" +
+      
+      "<div class='form-group'><label>Profile Photo</label>" +
+        "<select id='cvPhotoMode' onchange='toggleCVPhotoSource(); updateCV();'>" +
+          "<option value='none'>No Photo</option>" +
+          "<option value='avatar-classic'>Classic Portrait Avatar</option>" +
+          "<option value='avatar-modern'>Modern Executive Avatar</option>" +
+          "<option value='upload'>Upload Custom Photo</option>" +
+        "</select>" +
+        "<div class='photo-upload-row' id='cvUploadRow' style='display:none; margin-top: 10px;'>" +
+          "<input type='file' id='cvPhotoFile' accept='image/*' onchange='handleCVPhotoUpload(this)' />" +
+        "</div>" +
+      "</div>" +
+      
+      "<div class='form-group'><label>Professional Summary</label><textarea id='cvSummary' placeholder='Concise career summary...' oninput='updateCV()' rows='4'></textarea></div>" +
+      "<div class='form-group'><label>Work Experience</label><textarea id='cvExp' placeholder='Role, Organization, Dates, Key achievements...' oninput='updateCV()'></textarea></div>" +
+      "<div class='form-group'><label>Education & Certifications</label><textarea id='cvEdu' placeholder='Institution, Qualification, Year...' oninput='updateCV()'></textarea></div>" +
+      "<div class='form-group'><label>Skills</label><input type='text' id='cvSkills' placeholder='Operations, Reporting, Excel, Customer Care...' oninput='updateCV()' /></div>" +
+      "<div class='form-group'><label>Referees</label><textarea id='cvRefs' placeholder='Name, Title, Organization, Phone/Email...' oninput='updateCV()'></textarea></div>" +
+      
+      "<button type='button' class='btn primary' style='width:100%; margin-bottom: 10px;' onclick=\"requestDownload('cv')\">Download Premium PDF (KES \" + singleDocPrice + \")</button>" +
+      "<button type='button' class='btn outline' style='width:100%; border: 2px solid #10b981; color: #10b981;' onclick='downloadATSWordCV()'>📄 Download Free ATS Word Doc</button>" +
+    "</div>" +
+    "<div class='preview-panel'><div class='doc-preview doc-styled-target' id='cvPreview'></div></div>";
   updateCV();
 }
 
@@ -317,39 +325,38 @@ async function downloadATSWordCV() {
     return;
   }
   
-  const { Document, Packer, Paragraph, AlignmentType, HeadingLevel } = window.docx;
-  
-  const name = document.getElementById('cvName')?.value || 'Your Name';
-  const role = document.getElementById('cvRole')?.value || 'Professional';
-  const contact = document.getElementById('cvContact')?.value || '';
-  const summary = document.getElementById('cvSummary')?.value || '';
-  const exp = document.getElementById('cvExp')?.value || '';
-  const edu = document.getElementById('cvEdu')?.value || '';
-  const skills = document.getElementById('cvSkills')?.value || '';
-  const refs = document.getElementById('cvRefs')?.value || '';
+  const docxLib = window.docx;
+  const name = document.getElementById('cvName').value || 'Your Name';
+  const role = document.getElementById('cvRole').value || 'Professional';
+  const contact = document.getElementById('cvContact').value || '';
+  const summary = document.getElementById('cvSummary').value || '';
+  const exp = document.getElementById('cvExp').value || '';
+  const edu = document.getElementById('cvEdu').value || '';
+  const skills = document.getElementById('cvSkills').value || '';
+  const refs = document.getElementById('cvRefs').value || '';
 
-  const doc = new Document({
+  const doc = new docxLib.Document({
     sections: [{
       properties: {},
       children: [
-        new Paragraph({ text: name.toUpperCase(), heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER }),
-        new Paragraph({ text: role, alignment: AlignmentType.CENTER }),
-        new Paragraph({ text: contact, alignment: AlignmentType.CENTER, spacing: { after: 400 } }),
-        new Paragraph({ text: "PROFESSIONAL SUMMARY", heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: summary, spacing: { after: 200 } }),
-        new Paragraph({ text: "WORK EXPERIENCE", heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: exp, spacing: { after: 200 } }),
-        new Paragraph({ text: "EDUCATION", heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: edu, spacing: { after: 200 } }),
-        new Paragraph({ text: "SKILLS", heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: skills, spacing: { after: 200 } }),
-        new Paragraph({ text: "REFEREES", heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: refs })
+        new docxLib.Paragraph({ text: name.toUpperCase(), heading: docxLib.HeadingLevel.HEADING_1, alignment: docxLib.AlignmentType.CENTER }),
+        new docxLib.Paragraph({ text: role, alignment: docxLib.AlignmentType.CENTER }),
+        new docxLib.Paragraph({ text: contact, alignment: docxLib.AlignmentType.CENTER, spacing: { after: 400 } }),
+        new docxLib.Paragraph({ text: "PROFESSIONAL SUMMARY", heading: docxLib.HeadingLevel.HEADING_2 }),
+        new docxLib.Paragraph({ text: summary, spacing: { after: 200 } }),
+        new docxLib.Paragraph({ text: "WORK EXPERIENCE", heading: docxLib.HeadingLevel.HEADING_2 }),
+        new docxLib.Paragraph({ text: exp, spacing: { after: 200 } }),
+        new docxLib.Paragraph({ text: "EDUCATION", heading: docxLib.HeadingLevel.HEADING_2 }),
+        new docxLib.Paragraph({ text: edu, spacing: { after: 200 } }),
+        new docxLib.Paragraph({ text: "SKILLS", heading: docxLib.HeadingLevel.HEADING_2 }),
+        new docxLib.Paragraph({ text: skills, spacing: { after: 200 } }),
+        new docxLib.Paragraph({ text: "REFEREES", heading: docxLib.HeadingLevel.HEADING_2 }),
+        new docxLib.Paragraph({ text: refs })
       ]
     }]
   });
 
-  const blob = await Packer.toBlob(doc);
+  const blob = await docxLib.Packer.toBlob(doc);
   saveAs(blob, name.replace(/\s+/g, '_') + '_ATS_Resume.docx');
 }
 
@@ -357,155 +364,119 @@ function updateCV() {
   const el = document.getElementById('cvPreview');
   if (!el) return;
   
-  const name = document.getElementById('cvName')?.value || 'Your Full Name';
-  const role = document.getElementById('cvRole')?.value || 'Target Position';
-  const contact = document.getElementById('cvContact')?.value || 'Phone • Email • Location';
-  const summary = document.getElementById('cvSummary')?.value || 'Results-focused professional with strong execution, reliability, and clear communication.';
-  const exp = document.getElementById('cvExp')?.value || 'Add your work experience details.';
-  const edu = document.getElementById('cvEdu')?.value || 'Add your education and training details.';
-  const skills = document.getElementById('cvSkills')?.value || 'Add core skills.';
-  const refs = document.getElementById('cvRefs')?.value || 'Available upon request.';
+  const name = document.getElementById('cvName').value || 'Your Full Name';
+  const role = document.getElementById('cvRole').value || 'Target Position';
+  const contact = document.getElementById('cvContact').value || 'Phone • Email • Location';
+  const summary = document.getElementById('cvSummary').value || 'Results-focused professional with strong execution, reliability, and clear communication.';
+  const exp = document.getElementById('cvExp').value || 'Add your work experience details.';
+  const edu = document.getElementById('cvEdu').value || 'Add your education and training details.';
+  const skills = document.getElementById('cvSkills').value || 'Add core skills.';
+  const refs = document.getElementById('cvRefs').value || 'Available upon request.';
   
-  const tpl = document.getElementById('cvTemplate')?.value || 'executive';
+  const tpl = document.getElementById('cvTemplate').value || 'executive';
   const photo = getCVPhotoSrc();
   
   const box = document.querySelector('.doc-customizer[data-doc-type="cv"]');
-  const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
-  const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
-  const accentColor = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
+  const textColor = box ? (box.querySelector('.doc-text-picker') ? box.querySelector('.doc-text-picker').value : '#1e293b') : '#1e293b';
+  const bgColor = box ? (box.querySelector('.doc-bg-picker') ? box.querySelector('.doc-bg-picker').value : '#ffffff') : '#ffffff';
+  const accentColor = box ? (box.querySelector('.doc-accent-picker') ? box.querySelector('.doc-accent-picker').value : '#0f766e') : '#0f766e';
   
   el.style.color = textColor;
   el.style.backgroundColor = bgColor;
-  el.style.setProperty('--doc-accent', accentColor);
-  el.style.setProperty('--doc-text-color', textColor);
 
-  const photoHtml = photo ? '<img src="' + photo + '" alt="Profile" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />' : '';
-  const refLines = refs.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => '<div style="margin-bottom: 4px;">' + l + '</div>').join('');
+  const photoHtml = photo ? "<img src='" + photo + "' alt='Profile' style='width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);' />" : '';
+  
+  let refLines = '';
+  const refArr = refs.split('\n');
+  for (let i = 0; i < refArr.length; i++) {
+    if (refArr[i].trim() !== '') {
+      refLines += "<div style='margin-bottom: 4px;'>" + refArr[i].trim() + "</div>";
+    }
+  }
 
   if (tpl === 'sidebar_pro') {
     el.innerHTML =
-      '<div style="display: flex; gap: 20px; min-height: 100%;">' +
-        '<div style="width: 35%; background-color: #f1f5f9; padding: 20px; border-radius: 8px; text-align: center;">' +
-          (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
-          '<h3 style="margin: 0 0 5px 0; font-size: 20px;">' + name + '</h3>' +
-          '<div style="font-size: 14px; color: #64748b; margin-bottom: 20px;">' + role + '</div>' +
-          '<div style="text-align: left; font-size: 13px; margin-bottom: 20px;">' + contact + '</div>' +
-          '<h4 style="text-align: left; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; color: ' + accentColor + ';">Skills</h4>' +
-          '<p style="text-align: left; font-size: 13px;">' + skills + '</p>' +
-        '</div>' +
-        '<div style="width: 65%; padding: 10px 0;">' +
-          '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Summary</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-          '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Experience</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-          '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Education</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-          '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Referees</h4><div>' + refLines + '</div>' +
-        '</div>' +
-      '</div>';
+      "<div style='display: flex; gap: 20px; min-height: 100%;'>" +
+        "<div style='width: 35%; background-color: #f1f5f9; padding: 20px; border-radius: 8px; text-align: center;'>" +
+          (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
+          "<h3 style='margin: 0 0 5px 0; font-size: 20px;'>" + name + "</h3>" +
+          "<div style='font-size: 14px; color: #64748b; margin-bottom: 20px;'>" + role + "</div>" +
+          "<div style='text-align: left; font-size: 13px; margin-bottom: 20px;'>" + contact + "</div>" +
+          "<h4 style='text-align: left; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; color: " + accentColor + ";'>Skills</h4>" +
+          "<p style='text-align: left; font-size: 13px;'>" + skills + "</p>" +
+        "</div>" +
+        "<div style='width: 65%; padding: 10px 0;'>" +
+          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
+          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
+          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
+          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Referees</h4><div>" + refLines + "</div>" +
+        "</div>" +
+      "</div>";
   } else if (tpl === 'executive') {
     el.innerHTML =
-      '<div style="background-color: ' + accentColor + '; color: white; padding: 30px; border-radius: 8px; display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">' +
-        (photoHtml ? '<div>' + photoHtml + '</div>' : '') +
-        '<div>' +
-          '<h2 style="margin: 0; font-size: 28px; font-weight: bold; color: white;">' + name + '</h2>' +
-          '<div style="font-size: 16px; opacity: 0.9; margin-bottom: 8px; color: white;">' + role + '</div>' +
-          '<div style="font-size: 13px; opacity: 0.8; color: white;">' + contact + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div style="padding: 0 10px;">' +
-        '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Summary</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Experience</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Education</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="color: ' + accentColor + '; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;">Referees</h4><div>' + refLines + '</div>' +
-      '</div>';
+      "<div style='background-color: " + accentColor + "; color: white; padding: 30px; border-radius: 8px; display: flex; align-items: center; gap: 20px; margin-bottom: 30px;'>" +
+        (photoHtml ? "<div>" + photoHtml + "</div>" : "") +
+        "<div>" +
+          "<h2 style='margin: 0; font-size: 28px; font-weight: bold; color: white;'>" + name + "</h2>" +
+          "<div style='font-size: 16px; opacity: 0.9; margin-bottom: 8px; color: white;'>" + role + "</div>" +
+          "<div style='font-size: 13px; opacity: 0.8; color: white;'>" + contact + "</div>" +
+        "</div>" +
+      "</div>" +
+      "<div style='padding: 0 10px;'>" +
+        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
+        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
+        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
+        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
+        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Referees</h4><div>" + refLines + "</div>" +
+      "</div>";
   } else if (tpl === 'accent_banner') {
     el.innerHTML =
-      '<div style="border-top: 10px solid ' + accentColor + '; padding-top: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px;">' +
-        (photoHtml ? '<div>' + photoHtml + '</div>' : '') +
-        '<div>' +
-          '<h1 style="margin: 0; font-size: 32px; color: ' + accentColor + ';">' + name + '</h1>' +
-          '<div style="font-size: 18px; color: #334155; font-weight: 500;">' + role + '</div>' +
-          '<div style="font-size: 14px; color: #64748b; margin-top: 5px;">' + contact + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div>' +
-        '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Profile</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Experience</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Education</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="color: ' + accentColor + '; margin-bottom: 5px;">Referees</h4><div>' + refLines + '</div>' +
-      '</div>';
+      "<div style='border-top: 10px solid " + accentColor + "; padding-top: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px;'>" +
+        (photoHtml ? "<div>" + photoHtml + "</div>" : "") +
+        "<div>" +
+          "<h1 style='margin: 0; font-size: 32px; color: " + accentColor + ";'>" + name + "</h1>" +
+          "<div style='font-size: 18px; color: #334155; font-weight: 500;'>" + role + "</div>" +
+          "<div style='font-size: 14px; color: #64748b; margin-top: 5px;'>" + contact + "</div>" +
+        "</div>" +
+      "</div>" +
+      "<div>" +
+        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Profile</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
+        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
+        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
+        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
+        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Referees</h4><div>" + refLines + "</div>" +
+      "</div>";
   } else if (tpl === 'modern_clean') {
     el.innerHTML =
-      '<div style="text-align: center; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;">' +
-        (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
-        '<h1 style="margin: 0; font-size: 36px; font-weight: 300; letter-spacing: 1px;">' + name + '</h1>' +
-        '<div style="font-size: 16px; color: ' + accentColor + '; margin: 5px 0 10px 0;">' + role + '</div>' +
-        '<div style="font-size: 13px; color: #94a3b8;">' + contact + '</div>' +
-      '</div>' +
-      '<div style="padding: 0 10px;">' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Summary</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Experience</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Education</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: ' + accentColor + ';">Referees</h4><div>' + refLines + '</div>' +
-      '</div>';
+      "<div style='text-align: center; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;'>" +
+        (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
+        "<h1 style='margin: 0; font-size: 36px; font-weight: 300; letter-spacing: 1px;'>" + name + "</h1>" +
+        "<div style='font-size: 16px; color: " + accentColor + "; margin: 5px 0 10px 0;'>" + role + "</div>" +
+        "<div style='font-size: 13px; color: #94a3b8;'>" + contact + "</div>" +
+      "</div>" +
+      "<div style='padding: 0 10px;'>" +
+        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
+        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
+        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
+        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
+        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Referees</h4><div>" + refLines + "</div>" +
+      "</div>";
   } else {
     el.innerHTML =
-      '<div style="text-align: center; margin-bottom: 20px;">' +
-        (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
-        '<h1 style="margin: 0; font-size: 28px; font-family: serif;">' + name + '</h1>' +
-        '<div style="font-size: 16px; font-style: italic; margin: 5px 0; color: ' + accentColor + ';">' + role + '</div>' +
-        '<div style="font-size: 13px;">' + contact + '</div>' +
-        '<hr style="border: 0; border-top: 2px solid ' + accentColor + '; margin: 15px 0;" />' +
-      '</div>' +
-      '<div>' +
-        '<h4 style="margin-bottom: 5px; color: ' + accentColor + ';">PROFESSIONAL SUMMARY</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="margin-bottom: 5px; color: ' + accentColor + ';">WORK EXPERIENCE</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="margin-bottom: 5px; color: ' + accentColor + ';">EDUCATION</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="margin-bottom: 5px; color: ' + accentColor + ';">SKILLS</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="margin-bottom: 5px; color: ' + accentColor + ';">REFEREES</h4><div>' + refLines + '</div>' +
-      '</div>';
-  }
-}
-  // ==========================================
-  // 4. MODERN CLEAN (Minimalist)
-  // ==========================================
-  else if (tpl === 'modern_clean') {
-    el.innerHTML =
-      '<div style="text-align: center; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;">' +
-        (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
-        '<h1 style="margin: 0; font-size: 36px; font-weight: 300; letter-spacing: 1px;">' + name + '</h1>' +
-        '<div style="font-size: 16px; color: #64748b; margin: 5px 0 10px 0;">' + role + '</div>' +
-        '<div style="font-size: 13px; color: #94a3b8;">' + contact + '</div>' +
-      '</div>' +
-      '<div style="padding: 0 10px;">' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: #94a3b8;">Summary</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: #94a3b8;">Experience</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: #94a3b8;">Education</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: #94a3b8;">Skills</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: #94a3b8;">Referees</h4><div>' + refLines + '</div>' +
-      '</div>';
-  }
-
-  // ==========================================
-  // 5. CLASSIC FORMAL
-  // ==========================================
-  else {
-    el.innerHTML =
-      '<div style="text-align: center; margin-bottom: 20px;">' +
-        (photoHtml ? '<div style="margin-bottom: 15px;">' + photoHtml + '</div>' : '') +
-        '<h1 style="margin: 0; font-size: 28px; font-family: serif;">' + name + '</h1>' +
-        '<div style="font-size: 16px; font-style: italic; margin: 5px 0;">' + role + '</div>' +
-        '<div style="font-size: 13px;">' + contact + '</div>' +
-        '<hr style="border: 0; border-top: 1px solid #000; margin: 15px 0;" />' +
-      '</div>' +
-      '<div>' +
-        '<h4 style="margin-bottom: 5px;">PROFESSIONAL SUMMARY</h4><p style="margin-bottom: 20px;">' + summary + '</p>' +
-        '<h4 style="margin-bottom: 5px;">WORK EXPERIENCE</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + exp + '</p>' +
-        '<h4 style="margin-bottom: 5px;">EDUCATION</h4><p style="white-space:pre-line; margin-bottom: 20px;">' + edu + '</p>' +
-        '<h4 style="margin-bottom: 5px;">SKILLS</h4><p style="margin-bottom: 20px;">' + skills + '</p>' +
-        '<h4 style="margin-bottom: 5px;">REFEREES</h4><div>' + refLines + '</div>' +
-      '</div>';
+      "<div style='text-align: center; margin-bottom: 20px;'>" +
+        (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
+        "<h1 style='margin: 0; font-size: 28px; font-family: serif;'>" + name + "</h1>" +
+        "<div style='font-size: 16px; font-style: italic; margin: 5px 0; color: " + accentColor + ";'>" + role + "</div>" +
+        "<div style='font-size: 13px;'>" + contact + "</div>" +
+        "<hr style='border: 0; border-top: 2px solid " + accentColor + "; margin: 15px 0;' />" +
+      "</div>" +
+      "<div>" +
+        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>PROFESSIONAL SUMMARY</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
+        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>WORK EXPERIENCE</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
+        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>EDUCATION</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
+        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>SKILLS</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
+        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>REFEREES</h4><div>" + refLines + "</div>" +
+      "</div>";
   }
 }
 
