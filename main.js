@@ -553,9 +553,10 @@ async function verifyAndDownload() {
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
 
   } catch (error) {
-    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-    alert('Network error. Please check your internet connection and try again.');
-  }
+  if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+  // THIS WILL SHOW US THE REAL ERROR
+  alert('Real Error: ' + error.message); 
+  console.error(error);
 }
 
 function deliverCatalogOrDocPDF() {
