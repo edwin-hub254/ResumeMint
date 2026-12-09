@@ -313,6 +313,7 @@ function updateCover() {
     '<p style="white-space:pre-line;margin-bottom:18px;">' + body + '</p>' +
     '<p>Sincerely,<br/><strong>' + sender + '</strong></p>';
 }
+
 function buildCardForm() {
   const container = document.getElementById('cardBuilder');
   if (!container) return;
@@ -323,12 +324,38 @@ function buildCardForm() {
         '<div class="form-group"><label>Title / Tagline</label><input type="text" id="cardTitle" placeholder="e.g. Operations & Logistics" oninput="updateCard()" /></div>' +
         '<div class="form-group"><label>Phone</label><input type="text" id="cardPhone" placeholder="+254 700 000 000" oninput="updateCard()" /></div>' +
         '<div class="form-group"><label>Email / Website</label><input type="text" id="cardEmail" placeholder="name@domain.com" oninput="updateCard()" /></div>' +
-        '<div class="form-group"><label>Card Background Color</label><input type="color" class="doc-bg-picker" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" /></div>' +
+        
+        // FIXED: Added id="cardBgColor" and oninput="applyCardBackground(this.value)"
+        '<div class="form-group"><label>Card Background Color</label><input type="color" id="cardBgColor" class="doc-bg-picker" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" oninput="applyCardBackground(this.value)" /></div>' +
+        
         '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'card\')">Download Business Card PDF (KES ' + singleDocPrice + ')</button>' +
       '</div>' +
       '<div class="preview-panel"><div class="doc-preview business-card-box doc-styled-target" id="cardPreview"></div></div>' +
     '</div>';
   updateCard();
+}
+
+function applyCardBackground(color) {
+    const preview = document.getElementById('cardPreview');
+    if (!preview) return;
+    
+    // 1. Apply the background color to the preview card
+    preview.style.backgroundColor = color;
+    
+    // 2. Smart Text Color (Calculates brightness to switch between black and white text)
+    const hex = color.replace('#', '');
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    
+    if (brightness < 128) {
+        // If the background is dark, make the text white
+        preview.style.color = '#ffffff'; 
+    } else {
+        // If the background is light, keep the text dark
+        preview.style.color = '#1e293b'; 
+    }
 }
 
 function updateCard() {
@@ -763,6 +790,40 @@ async function initApp() {
   renderCatalogGrid('ebooks', 'ebooksGrid');
   renderCatalogGrid('study', 'studyGrid');
   renderCatalogGrid('magazine', 'magazineGrid');
-}
 
+  // ADD THIS LINE:
+  loadDrafts(); 
+}
 document.addEventListener('DOMContentLoaded', initApp);
+// ==========================================
+// AUTOSAVE FEATURE
+// ==========================================
+document.addEventListener('input', function(e) {
+    // Check if the element is an input, textarea, or select with an ID
+    if (e.target && e.target.id && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+        // Don't save the payment code or admin password fields
+        if (e.target.id === 'mpesaCode' || e.target.id === 'adminPass' || e.target.id === 'newAdminPass') return;
+        
+        // Save to local storage with a prefix
+        localStorage.setItem('rm_autosave_' + e.target.id, e.target.value);
+    }
+});
+
+function loadDrafts() {
+    // Find all inputs, textareas, and selects
+    const elements = document.querySelectorAll('input, textarea, select');
+    elements.forEach(el => {
+        if (el.id && el.type !== 'file') { // Don't try to autofill file uploads
+            const savedValue = localStorage.getItem('rm_autosave_' + el.id);
+            if (savedValue !== null) {
+                el.value = savedValue;
+            }
+        }
+    });
+
+    // Trigger the preview updates so the saved text shows up immediately
+    if (typeof updateCV === 'function') updateCV();
+    if (typeof updateCover === 'function') updateCover();
+    if (typeof updateCard === 'function') updateCard();
+    if (typeof updateLetterhead === 'function') updateLetterhead();
+}
