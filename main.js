@@ -488,26 +488,21 @@ function recordFailedAttempt(code, reason) {
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
-  
-  // Find the verify button to show loading state
   const btn = document.querySelector('button[onclick="verifyAndDownload()"]');
 
   if (!code) {
-    if(typeof recordFailedAttempt === 'function') recordFailedAttempt('', 'Empty code');
     alert('Please enter an access code.');
     return;
   }
 
-  // 1. INSTANT FEEDBACK: Show user it's working
   if (btn) {
       btn.disabled = true;
-      btn.innerText = "Verifying Code...";
+      btn.innerText = "Verifying...";
   }
 
   const base = 'https://resumemint.edwin-kereu.workers.dev';
 
   try {
-    // 2. Ask Cloudflare D1 Database to verify the code
     const res = await fetch(base + '/api/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -516,47 +511,30 @@ async function verifyAndDownload() {
     
     const data = await res.json();
     
-    // 3. If invalid, stop and reset button
     if (!data.success) {
         if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-        if(typeof recordFailedAttempt === 'function') recordFailedAttempt(code, data.msg || 'Invalid code');
         alert(data.msg || 'Invalid or already used access code.');
         return; 
     }
     
-    // 4. Success! Update button and trigger download
-    if (btn) btn.innerText = "Generating File...";
+    if (btn) btn.innerText = "Generating...";
     
-    // Keep your local analytics (optional, but safe since it doesn't block anything)
-    if (!usedCodes.includes(code)) usedCodes.push(code);
-    downloads += 1;
-    successfulDownloads += 1;
-    revenue += Number(singleDocPrice || 50);
-    
-    localStorage.setItem('rm_used_codes', JSON.stringify(usedCodes));
-    localStorage.setItem('rm_downloads', String(downloads));
-    localStorage.setItem('rm_success_downloads', String(successfulDownloads));
-    localStorage.setItem('rm_revenue', String(revenue));
-
-    // Close modal and clear input
     closeModal();
-    if (input) input.value = '';
+    if (input) input.value = ''; 
     
-    // Add a tiny delay so the phone screen can update the button text 
-    // before the heavy document generation starts.
     await new Promise(resolve => setTimeout(resolve, 100));
-
-    // Trigger the download
-    deliverCatalogOrDocPDF();
-
-    // Reset button
+    
+    if (typeof deliverCatalogOrDocPDF === 'function') {
+        deliverCatalogOrDocPDF();
+    }
+    
     if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
 
   } catch (error) {
-  if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-  // THIS WILL SHOW US THE REAL ERROR
-  alert('Real Error: ' + error.message); 
-  console.error(error);
+    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
+    // This will show us the exact error!
+    alert('Real Error: ' + error.message); 
+  }
 }
 
 function deliverCatalogOrDocPDF() {
