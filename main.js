@@ -1,10 +1,5 @@
-// ==========================================
-// 1. CONFIGURATION & GLOBAL VARIABLES
-// ==========================================
 const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
-// ==========================================
-// SMART JOB DICTIONARY (For Auto-Fill)
-// ==========================================
+
 const JOB_PROFILES = [
   {
     keywords: ['developer', 'software', 'engineer', 'programmer', 'it ', 'tech', 'web'],
@@ -43,22 +38,19 @@ const JOB_PROFILES = [
   }
 ];
 
-// The default fallback if no match is found
 const DEFAULT_PROFILE = {
   summary: 'Highly motivated professional with a strong track record of delivering results. Possesses excellent communication skills, a proactive attitude, and the ability to adapt quickly to new challenges in dynamic environments.',
   skills: 'Communication, Teamwork, Problem Solving, Time Management, Adaptability, Critical Thinking, Microsoft Office.'
 };
+
 function suggestCVContent() {
   const roleInput = document.getElementById('cvRole')?.value || '';
   const summaryInput = document.getElementById('cvSummary');
   const skillsInput = document.getElementById('cvSkills');
-  
   if (!summaryInput || !skillsInput) return;
 
   const cleanRole = roleInput.toLowerCase().trim();
   let matchedProfile = null;
-
-  // 1. Search the dictionary for a keyword match
   if (cleanRole.length > 2) {
     for (const profile of JOB_PROFILES) {
       if (profile.keywords.some(kw => cleanRole.includes(kw))) {
@@ -67,37 +59,69 @@ function suggestCVContent() {
       }
     }
   }
+  if (!matchedProfile) matchedProfile = DEFAULT_PROFILE;
 
-  // 2. If no match, use the default profile
-  if (!matchedProfile) {
-    matchedProfile = DEFAULT_PROFILE;
-  }
-
-  // 3. Populate the fields
   summaryInput.value = matchedProfile.summary;
   skillsInput.value = matchedProfile.skills;
-
-  // 4. Trigger the preview update
   updateCV();
-  
-  // 5. Flash the inputs to show the user it worked
-  summaryInput.style.transition = "background-color 0.3s";
-  skillsInput.style.transition = "background-color 0.3s";
-  summaryInput.style.backgroundColor = "#ccfbf1";
-  skillsInput.style.backgroundColor = "#ccfbf1";
+
+  summaryInput.style.transition = 'background-color 0.3s';
+  skillsInput.style.transition = 'background-color 0.3s';
+  summaryInput.style.backgroundColor = '#ccfbf1';
+  skillsInput.style.backgroundColor = '#ccfbf1';
   setTimeout(() => {
-    summaryInput.style.backgroundColor = "";
-    skillsInput.style.backgroundColor = "";
+    summaryInput.style.backgroundColor = '';
+    skillsInput.style.backgroundColor = '';
   }, 1000);
 }
 
-const DEFAULT_SINGLE_PRICE = 50;
-const DEFAULT_BUNDLE_PRICE = 80;
-const DEFAULT_EBOOK_PRICE = 50;
+const DEFAULT_PRICES = {
+  cv: 50,
+  ats: 30,
+  cover: 50,
+  card: 50,
+  letterhead: 50,
+  ebooks: 50,
+  study: 50,
+  magazine: 50
+};
 
-let singleDocPrice = DEFAULT_SINGLE_PRICE;
-let bundleDocPrice = DEFAULT_BUNDLE_PRICE;
-let ebookBasePrice = DEFAULT_EBOOK_PRICE;
+let prices = loadSavedPrices();
+let singleDocPrice = prices.cv;
+let atsDocPrice = prices.ats;
+let ebookBasePrice = prices.ebooks;
+
+function loadSavedPrices() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('rm_prices') || '{}');
+    return {
+      cv: Math.max(0, Number(raw.cv ?? DEFAULT_PRICES.cv)),
+      ats: Math.max(0, Number(raw.ats ?? DEFAULT_PRICES.ats)),
+      cover: Math.max(0, Number(raw.cover ?? DEFAULT_PRICES.cover)),
+      card: Math.max(0, Number(raw.card ?? DEFAULT_PRICES.card)),
+      letterhead: Math.max(0, Number(raw.letterhead ?? DEFAULT_PRICES.letterhead)),
+      ebooks: Math.max(0, Number(raw.ebooks ?? DEFAULT_PRICES.ebooks)),
+      study: Math.max(0, Number(raw.study ?? DEFAULT_PRICES.study)),
+      magazine: Math.max(0, Number(raw.magazine ?? DEFAULT_PRICES.magazine))
+    };
+  } catch (_) {
+    return { ...DEFAULT_PRICES };
+  }
+}
+
+function getPriceForType(type, overridePrice = null) {
+  if (overridePrice !== null && overridePrice !== undefined && !Number.isNaN(Number(overridePrice))) {
+    return Math.max(0, Number(overridePrice));
+  }
+  if (type === 'ats') return prices.ats;
+  if (type === 'cover') return prices.cover;
+  if (type === 'card') return prices.card;
+  if (type === 'letterhead') return prices.letterhead;
+  if (type === 'ebooks') return prices.ebooks;
+  if (type === 'study') return prices.study;
+  if (type === 'magazine') return prices.magazine;
+  return prices.cv;
+}
 
 let announcementText = localStorage.getItem('rm_announcement') || '';
 let adminPassword = localStorage.getItem('rm_admin_pass') || 'Edwin@1990';
@@ -107,30 +131,13 @@ let currentDownloadType = null;
 let currentEbookId = null;
 let currentStudyId = null;
 let currentMagazineId = null;
+let pendingPrice = 0;
 
-let validCodes = []; 
+let validCodes = [];
 let usedCodes = [];
-
-let downloads = 0;
-let revenue = 0;
-let successfulDownloads = 0;
 let failedDownloads = 0;
 let failedLogs = [];
-
-const FONT_OPTIONS = [
-  'Inter', 'Lora', 'Playfair Display', 'Merriweather', 'Poppins', 'Roboto',
-  'Montserrat', 'Open Sans', 'Source Serif 4', 'Raleway', 'Oswald', 'PT Serif',
-  'Libre Baskerville', 'Nunito', 'Ubuntu', 'Rubik', 'Work Sans', 'DM Sans',
-  'JetBrains Mono', 'Source Code Pro'
-];
-
 let sharedCatalog = { ebooks: [], study: [], magazine: [] };
-
-// Dummy cloudOp so the app doesn't crash if called accidentally
-async function cloudOp(path, method = 'GET', payload = null) {
-  console.log("Ignored old cloudOp call:", path);
-  return null; 
-}
 
 function renderAnnouncement() {
   const bar = document.getElementById('announcementBar');
@@ -143,7 +150,6 @@ function renderAnnouncement() {
   }
 }
 
-// Fetch eBooks from Cloudflare D1
 async function syncSharedCatalogFromCloud() {
   try {
     const res = await fetch(API_BASE_URL + '/api/ebooks');
@@ -152,27 +158,27 @@ async function syncSharedCatalogFromCloud() {
       sharedCatalog.ebooks = data.ebooks;
     }
   } catch (e) {
-    console.log("Failed to sync catalog", e);
+    console.log('Failed to sync catalog', e);
   }
 }
+
 function showSection(id) {
   document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
   const target = document.getElementById(id);
   if (target) target.classList.add('active');
-  
+
   document.querySelectorAll('.nav-link').forEach((a) => {
     a.classList.toggle('active', a.getAttribute('href') === '#' + id);
   });
-  
+
   const navLinks = document.getElementById('navLinks');
   if (navLinks) navLinks.classList.remove('open');
-  
+
   if (id === 'ebooks') renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
   if (id === 'study') renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
   if (id === 'magazine') renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-  if (id === 'billing') renderBilling();
   if (id === 'admin' && isAdmin) renderAdminDashboard();
-  
+
   applyDocStyle(id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -182,7 +188,7 @@ function populateCustomizers() {
     if (box.dataset.bound === '1') return;
     box.dataset.bound = '1';
     const type = box.dataset.docType;
-    
+
     const accentInput = box.querySelector('.doc-accent-picker');
     const textInput = box.querySelector('.doc-text-picker');
     const bgInput = box.querySelector('.doc-bg-picker');
@@ -190,14 +196,14 @@ function populateCustomizers() {
     const sizeSelect = box.querySelector('.doc-size-select');
     const tplSelect = box.querySelector('.doc-template-select');
     const dots = box.querySelectorAll('.dot-btn');
-    
+
     const applyStyle = () => {
       if (type === 'cv') updateCV();
       if (type === 'card') updateCard();
       if (type === 'cover') updateCover();
       if (type === 'letterhead') updateLetterhead();
     };
-    
+
     dots.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -207,26 +213,16 @@ function populateCustomizers() {
         applyStyle();
       });
     });
-    
+
     if (accentInput) accentInput.addEventListener('input', applyStyle);
     if (textInput) textInput.addEventListener('input', applyStyle);
     if (bgInput) bgInput.addEventListener('input', applyStyle);
     if (fontSelect) fontSelect.addEventListener('change', applyStyle);
     if (sizeSelect) sizeSelect.addEventListener('change', applyStyle);
     if (tplSelect) tplSelect.addEventListener('change', applyStyle);
-    
+
     applyStyle();
   });
-}
-
-
-function rgbOrHexToInputHex(val) {
-  const s = String(val || '').trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s;
-  const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-  if (!m) return '#0f766e';
-  const toHex = (n) => Number(n).toString(16).padStart(2, '0');
-  return '#' + toHex(m[1]) + toHex(m[2]) + toHex(m[3]);
 }
 
 function applyDocStyle(type) {
@@ -234,47 +230,74 @@ function applyDocStyle(type) {
   const box = document.querySelector('.doc-customizer[data-doc-type="' + type + '"]');
   const preview = document.getElementById(type + 'Preview');
   if (!box || !preview) return;
-  
+
   const accent = box.querySelector('.doc-accent-picker')?.value || '#0f766e';
   const textColor = box.querySelector('.doc-text-picker')?.value || '#1e293b';
-  const bgColor = box.querySelector('.doc-bg-picker')?.value || '#ffffff'; 
+  const bgColor = box.querySelector('.doc-bg-picker')?.value || '#ffffff';
   const font = box.querySelector('.doc-font-select')?.value || 'Inter';
   const size = Number(box.querySelector('.doc-size-select')?.value || 15);
-  
+
   preview.style.setProperty('--doc-accent', accent);
   preview.style.setProperty('--doc-text-color', textColor);
   preview.style.setProperty('--doc-font', '"' + font + '", sans-serif');
   preview.style.setProperty('--doc-font-size', size + 'px');
-  
+
   preview.style.fontFamily = '"' + font + '", sans-serif';
   preview.style.fontSize = size + 'px';
   preview.style.color = textColor;
-  preview.style.backgroundColor = bgColor; 
-  
+  preview.style.backgroundColor = bgColor;
+
   if (type === 'cv') updateCV();
   if (type === 'cover') updateCover();
   if (type === 'card') updateCard();
   if (type === 'letterhead') updateLetterhead();
 }
 
+let cvUploadedPhotoData = '';
 
-  
-  function buildCVForm() {
+function toggleCVPhotoSource() {
+  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
+  const row = document.getElementById('cvUploadRow');
+  if (row) row.style.display = mode === 'upload' ? 'block' : 'none';
+}
+
+function handleCVPhotoUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    cvUploadedPhotoData = String(reader.result || '');
+    updateCV();
+  };
+  reader.readAsDataURL(file);
+}
+
+function getCVPhotoSrc() {
+  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
+  if (mode === 'upload') return cvUploadedPhotoData || '';
+  if (mode === 'avatar-classic' || mode === 'avatar-modern') {
+    const bg = mode === 'avatar-modern' ? '%230f766e' : '%23334155';
+    return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="' + bg + '"/><circle cx="50" cy="38" r="18" fill="%23ffffff"/><path d="M20 86c4-18 18-26 30-26s26 8 30 26" fill="%23ffffff"/></svg>';
+  }
+  return '';
+}
+
+function buildCVForm() {
   const container = document.getElementById('cvBuilder');
   if (!container) return;
+  const cvAmt = getPriceForType('cv');
+  const atsAmt = getPriceForType('ats');
+
   container.innerHTML =
     "<div class='form-panel'>" +
       "<div class='form-group'><label>Full Name</label><input type='text' id='cvName' placeholder='e.g. Edwin Kereu' oninput='updateCV()' /></div>" +
-      
       "<div class='form-group'><label>Job Title / Target Role</label>" +
         "<div style='display: flex; gap: 8px; align-items: center;'>" +
           "<input type='text' id='cvRole' placeholder='e.g. Operations & Logistics Specialist' oninput='updateCV()' style='flex: 1;' />" +
           "<button type='button' class='btn outline' onclick='suggestCVContent()' style='white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;'>✨ Auto-Fill</button>" +
         "</div>" +
       "</div>" +
-      
       "<div class='form-group'><label>Phone, Email & Location</label><input type='text' id='cvContact' placeholder='+254 700 000 000 | email@example.com | Nairobi' oninput='updateCV()' /></div>" +
-      
       "<div class='form-group'><label>CV Template Style</label>" +
         "<select id='cvTemplate' onchange='updateCV()'>" +
           "<option value='executive'>Executive Top Photo</option>" +
@@ -284,7 +307,6 @@ function applyDocStyle(type) {
           "<option value='classic'>Classic Formal</option>" +
         "</select>" +
       "</div>" +
-      
       "<div class='form-group'><label>Profile Photo</label>" +
         "<select id='cvPhotoMode' onchange='toggleCVPhotoSource(); updateCV();'>" +
           "<option value='none'>No Photo</option>" +
@@ -296,87 +318,44 @@ function applyDocStyle(type) {
           "<input type='file' id='cvPhotoFile' accept='image/*' onchange='handleCVPhotoUpload(this)' />" +
         "</div>" +
       "</div>" +
-      
       "<div class='form-group'><label>Professional Summary</label><textarea id='cvSummary' placeholder='Concise career summary...' oninput='updateCV()' rows='4'></textarea></div>" +
       "<div class='form-group'><label>Work Experience</label><textarea id='cvExp' placeholder='Role, Organization, Dates, Key achievements...' oninput='updateCV()'></textarea></div>" +
       "<div class='form-group'><label>Education & Certifications</label><textarea id='cvEdu' placeholder='Institution, Qualification, Year...' oninput='updateCV()'></textarea></div>" +
       "<div class='form-group'><label>Skills</label><input type='text' id='cvSkills' placeholder='Operations, Reporting, Excel, Customer Care...' oninput='updateCV()' /></div>" +
       "<div class='form-group'><label>Referees</label><textarea id='cvRefs' placeholder='Name, Title, Organization, Phone/Email...' oninput='updateCV()'></textarea></div>" +
-      
-      "<button type='button' class='btn primary' style='width:100%; margin-bottom: 10px;' onclick=\"requestDownload('cv')\">Download Premium PDF (KES \" + singleDocPrice + \")</button>" +
-      "<button type='button' class='btn outline' style='width:100%; border: 2px solid #10b981; color: #10b981;' onclick='downloadATSWordCV()'>📄 Download Free ATS Word Doc</button>" +
+      "<button type='button' class='btn primary' style='width:100%; margin-bottom: 10px;' onclick=\"requestDownload('cv')\">Download CV PDF (KES " + cvAmt + ")</button>" +
+      "<button type='button' class='btn outline' style='width:100%; border: 2px solid #10b981; color: #10b981;' onclick=\"requestDownload('ats')\">📄 Download ATS Word Doc (KES " + atsAmt + ")</button>" +
     "</div>" +
     "<div class='preview-panel'><div class='doc-preview doc-styled-target' id='cvPreview'></div></div>";
   updateCV();
 }
 
-async function downloadATSWordCV() {
-  if (!window.docx) {
-    alert("Word generator is loading. Please wait and try again.");
-    return;
-  }
-  
-  const docxLib = window.docx;
-  const name = document.getElementById('cvName').value || 'Your Name';
-  const role = document.getElementById('cvRole').value || 'Professional';
-  const contact = document.getElementById('cvContact').value || '';
-  const summary = document.getElementById('cvSummary').value || '';
-  const exp = document.getElementById('cvExp').value || '';
-  const edu = document.getElementById('cvEdu').value || '';
-  const skills = document.getElementById('cvSkills').value || '';
-  const refs = document.getElementById('cvRefs').value || '';
-
-  const doc = new docxLib.Document({
-    sections: [{
-      properties: {},
-      children: [
-        new docxLib.Paragraph({ text: name.toUpperCase(), heading: docxLib.HeadingLevel.HEADING_1, alignment: docxLib.AlignmentType.CENTER }),
-        new docxLib.Paragraph({ text: role, alignment: docxLib.AlignmentType.CENTER }),
-        new docxLib.Paragraph({ text: contact, alignment: docxLib.AlignmentType.CENTER, spacing: { after: 400 } }),
-        new docxLib.Paragraph({ text: "PROFESSIONAL SUMMARY", heading: docxLib.HeadingLevel.HEADING_2 }),
-        new docxLib.Paragraph({ text: summary, spacing: { after: 200 } }),
-        new docxLib.Paragraph({ text: "WORK EXPERIENCE", heading: docxLib.HeadingLevel.HEADING_2 }),
-        new docxLib.Paragraph({ text: exp, spacing: { after: 200 } }),
-        new docxLib.Paragraph({ text: "EDUCATION", heading: docxLib.HeadingLevel.HEADING_2 }),
-        new docxLib.Paragraph({ text: edu, spacing: { after: 200 } }),
-        new docxLib.Paragraph({ text: "SKILLS", heading: docxLib.HeadingLevel.HEADING_2 }),
-        new docxLib.Paragraph({ text: skills, spacing: { after: 200 } }),
-        new docxLib.Paragraph({ text: "REFEREES", heading: docxLib.HeadingLevel.HEADING_2 }),
-        new docxLib.Paragraph({ text: refs })
-      ]
-    }]
-  });
-
-  const blob = await docxLib.Packer.toBlob(doc);
-  saveAs(blob, name.replace(/\s+/g, '_') + '_ATS_Resume.docx');
-}
-
 function updateCV() {
   const el = document.getElementById('cvPreview');
   if (!el) return;
-  
-  const name = document.getElementById('cvName').value || 'Your Full Name';
-  const role = document.getElementById('cvRole').value || 'Target Position';
-  const contact = document.getElementById('cvContact').value || 'Phone • Email • Location';
-  const summary = document.getElementById('cvSummary').value || 'Results-focused professional with strong execution, reliability, and clear communication.';
-  const exp = document.getElementById('cvExp').value || 'Add your work experience details.';
-  const edu = document.getElementById('cvEdu').value || 'Add your education and training details.';
-  const skills = document.getElementById('cvSkills').value || 'Add core skills.';
-  const refs = document.getElementById('cvRefs').value || 'Available upon request.';
-  
-  const tpl = document.getElementById('cvTemplate').value || 'executive';
+
+  const name = document.getElementById('cvName')?.value || 'Your Full Name';
+  const role = document.getElementById('cvRole')?.value || 'Target Position';
+  const contact = document.getElementById('cvContact')?.value || 'Phone • Email • Location';
+  const summary = document.getElementById('cvSummary')?.value || 'Results-focused professional with strong execution, reliability, and clear communication.';
+  const exp = document.getElementById('cvExp')?.value || 'Add your work experience details.';
+  const edu = document.getElementById('cvEdu')?.value || 'Add your education and training details.';
+  const skills = document.getElementById('cvSkills')?.value || 'Add core skills.';
+  const refs = document.getElementById('cvRefs')?.value || 'Available upon request.';
+
+  const tpl = document.getElementById('cvTemplate')?.value || 'executive';
   const photo = getCVPhotoSrc();
-  
+
   const box = document.querySelector('.doc-customizer[data-doc-type="cv"]');
-  const textColor = box ? (box.querySelector('.doc-text-picker') ? box.querySelector('.doc-text-picker').value : '#1e293b') : '#1e293b';
-  const bgColor = box ? (box.querySelector('.doc-bg-picker') ? box.querySelector('.doc-bg-picker').value : '#ffffff') : '#ffffff';
-  const accentColor = box ? (box.querySelector('.doc-accent-picker') ? box.querySelector('.doc-accent-picker').value : '#0f766e') : '#0f766e';
-  
+  const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
+  const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
+  const accentColor = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
+
   el.style.color = textColor;
   el.style.backgroundColor = bgColor;
 
   const photoHtml = photo ? "<img src='" + photo + "' alt='Profile' style='width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);' />" : '';
-  
+
   let refLines = '';
   const refArr = refs.split('\n');
   for (let i = 0; i < refArr.length; i++) {
@@ -474,6 +453,7 @@ function updateCV() {
 function buildCoverForm() {
   const container = document.getElementById('coverBuilder');
   if (!container) return;
+  const covAmt = getPriceForType('cover');
   container.innerHTML =
     '<div class="builder-container">' +
       '<div class="form-panel">' +
@@ -482,7 +462,7 @@ function buildCoverForm() {
         '<div class="form-group"><label>Recipient / Organization</label><input type="text" id="covRecipient" placeholder="Hiring Manager, Company Name" oninput="updateCover()" /></div>' +
         '<div class="form-group"><label>Position Applied For</label><input type="text" id="covRole" placeholder="Job Title" oninput="updateCover()" /></div>' +
         '<div class="form-group"><label>Letter Body</label><textarea id="covBody" placeholder="Write your cover letter message..." oninput="updateCover()"></textarea></div>' +
-        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'cover\')">Download Cover Letter PDF (KES ' + singleDocPrice + ')</button>' +
+        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'cover\')">Download Cover Letter PDF (KES ' + covAmt + ')</button>' +
       '</div>' +
       '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="coverPreview"></div></div>' +
     '</div>';
@@ -505,47 +485,31 @@ function updateCover() {
     '<p>Sincerely,<br/><strong>' + sender + '</strong></p>';
 }
 
-// ==========================================
-// BUSINESS CARD BUILDER (Complete Logic)
-// ==========================================
-
-// Global variable to hold uploaded logo data
-// ==========================================
-// BUSINESS CARD BUILDER (With Draggable Logo)
-// ==========================================
-
 let cardUploadedLogoData = '';
-// Global variables to remember the logo's position
-let cardLogoX = 20; 
+let cardLogoX = 20;
 let cardLogoY = 20;
 
 function buildCardForm() {
   const container = document.getElementById('cardBuilder');
   if (!container) return;
-  
+  const cardAmt = getPriceForType('card');
+
   container.innerHTML =
     "<div class='builder-container'>" +
       "<div class='form-panel'>" +
-        // The Customizer UI
         "<div class='doc-customizer' data-doc-type='card'>" +
-          
-          // Color Dots
           "<div style='display:flex; gap:10px; margin-bottom:15px;'>" +
-            "<button class='dot-btn active' data-color='#0f766e' style='background:#0f766e; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button class='dot-btn' data-color='#2563eb' style='background:#2563eb; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button class='dot-btn' data-color='#dc2626' style='background:#dc2626; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button class='dot-btn' data-color='#9333ea' style='background:#9333ea; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button type='button' class='dot-btn active' data-color='#0f766e' style='background:#0f766e; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button type='button' class='dot-btn' data-color='#2563eb' style='background:#2563eb; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button type='button' class='dot-btn' data-color='#dc2626' style='background:#dc2626; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button type='button' class='dot-btn' data-color='#9333ea' style='background:#9333ea; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
           "</div>" +
-
-          // Template Selector
           "<div class='form-group'><label>Template</label>" +
             "<select class='doc-template-select'>" +
               "<option value='sidebar-left'>Left Accent Bar</option>" +
               "<option value='header-band'>Header Band</option>" +
             "</select>" +
           "</div>" +
-
-          // Font Selector
           "<div class='form-group'><label>Font</label>" +
             "<select class='doc-font-select'>" +
               "<option value='Inter'>Inter</option>" +
@@ -554,9 +518,7 @@ function buildCardForm() {
               "<option value='Roboto'>Roboto</option>" +
             "</select>" +
           "</div>" +
-
-          // Size Selector
-          "<div class='form-group'><label>Size (1-50)</label>" +
+          "<div class='form-group'><label>Size</label>" +
             "<select class='doc-size-select'>" +
               "<option value='12'>12 px</option>" +
               "<option value='15' selected>15 px</option>" +
@@ -564,28 +526,36 @@ function buildCardForm() {
               "<option value='22'>22 px</option>" +
             "</select>" +
           "</div>" +
-
-          // Color Pickers
           "<div class='form-group'><label>Theme Color</label><input type='color' class='doc-accent-picker' value='#0f766e' style='width:100%; height:40px; padding:2px;'></div>" +
           "<div class='form-group'><label>Text Color</label><input type='color' class='doc-text-picker' value='#1e293b' style='width:100%; height:40px; padding:2px;'></div>" +
           "<div class='form-group'><label>Card Background Color</label><input type='color' class='doc-bg-picker' value='#ffffff' style='width:100%; height:40px; padding:2px;'></div>" +
         "</div>" +
-
-        // Text Inputs for the Card
+        "<div class='form-group'><label>Logo / Icon</label>" +
+          "<select id='cardLogoMode' onchange='toggleCardLogoSource(); updateCard();'>" +
+            "<option value='none'>No Logo</option>" +
+            "<option value='briefcase'>Briefcase Icon</option>" +
+            "<option value='globe'>Globe Icon</option>" +
+            "<option value='phone'>Phone Icon</option>" +
+            "<option value='email'>Email Icon</option>" +
+            "<option value='star'>Star Icon</option>" +
+            "<option value='upload'>Upload Custom Logo</option>" +
+          "</select>" +
+          "<div id='cardLogoUploadRow' style='display:none; margin-top:10px;'>" +
+            "<input type='file' id='cardLogoFile' accept='image/*' onchange='handleCardLogoUpload(this)' />" +
+          "</div>" +
+        "</div>" +
         "<div class='form-group'><label>Name or Brand</label><input type='text' id='cardName' placeholder='e.g. Edwin Kereu' oninput='updateCard()' /></div>" +
         "<div class='form-group'><label>Title / Tagline</label><input type='text' id='cardTitle' placeholder='e.g. Operations & Logistics' oninput='updateCard()' /></div>" +
         "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' placeholder='+254 700 000 000' oninput='updateCard()' /></div>" +
         "<div class='form-group'><label>Email / Website</label><input type='text' id='cardEmail' placeholder='name@domain.com' oninput='updateCard()' /></div>" +
-        
-        "<button type='button' class='btn primary' style='width:100%; margin-top:15px;' onclick=\"requestDownload('card')\">Download Business Card PDF (KES \" + singleDocPrice + \")</button>" +
+        "<button type='button' class='btn primary' style='width:100%; margin-top:15px;' onclick=\"requestDownload('card')\">Download Business Card PDF (KES " + cardAmt + ")</button>" +
       "</div>" +
-      
-      // The Preview Panel
       "<div class='preview-panel'>" +
         "<div class='doc-preview business-card-box doc-styled-target' id='cardPreview' style='position: relative; overflow: hidden;'></div>" +
       "</div>" +
     "</div>";
-    
+
+  populateCustomizers();
   updateCard();
 }
 
@@ -601,8 +571,7 @@ function handleCardLogoUpload(input) {
   const reader = new FileReader();
   reader.onload = () => {
     cardUploadedLogoData = String(reader.result || '');
-    // Reset position when a new logo is uploaded
-    cardLogoX = 20; 
+    cardLogoX = 20;
     cardLogoY = 20;
     updateCard();
   };
@@ -613,7 +582,7 @@ function getCardLogoHtml() {
   const mode = document.getElementById('cardLogoMode')?.value || 'none';
   const color = document.getElementById('cardPreview')?.style.color || '#1e293b';
   let innerContent = '';
-  
+
   if (mode === 'upload' && cardUploadedLogoData) {
     innerContent = '<img src="' + cardUploadedLogoData + '" style="max-height: 60px; max-width: 150px; object-fit: contain; pointer-events: none;" />';
   } else {
@@ -633,44 +602,21 @@ function getCardLogoHtml() {
   }
 
   if (innerContent) {
-    // We wrap the logo in a div that can be dragged. 
-    // touch-action: none prevents the page from scrolling while dragging the logo on mobile.
     return `<div id="drag-logo-wrap" style="position: absolute; left: ${cardLogoX}px; top: ${cardLogoY}px; cursor: grab; z-index: 10; touch-action: none; padding: 5px; background: transparent;">${innerContent}</div>`;
   }
   return '';
 }
 
-function applyCardBackground(color) {
-    const preview = document.getElementById('cardPreview');
-    if (!preview) return;
-    preview.style.backgroundColor = color;
-    
-    const hex = color.replace('#', '');
-    const r = parseInt(hex.substring(0, 2), 16);
-    const g = parseInt(hex.substring(2, 4), 16);
-    const b = parseInt(hex.substring(4, 6), 16);
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    
-    if (brightness < 128) {
-        preview.style.color = '#ffffff'; 
-    } else {
-        preview.style.color = '#1e293b'; 
-    }
-}
-
 function updateCard() {
   const el = document.getElementById('cardPreview');
   if (!el) return;
-  
+
   const name = document.getElementById('cardName')?.value || 'Your Name';
   const title = document.getElementById('cardTitle')?.value || 'Role / Tagline';
   const phone = document.getElementById('cardPhone')?.value || '+254 700 000 000';
   const email = document.getElementById('cardEmail')?.value || 'you@example.com';
-  
-  // Get the customizer box for cards
+
   const box = document.querySelector('.doc-customizer[data-doc-type="card"]');
-  
-  // Read all the selected styles
   const accent = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
   const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
   const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
@@ -678,15 +624,16 @@ function updateCard() {
   const size = box?.querySelector('.doc-size-select')?.value || '15';
   const tpl = box?.querySelector('.doc-template-select')?.value || 'sidebar-left';
 
-  // Apply the styles to the preview container
   el.style.backgroundColor = bgColor;
   el.style.color = textColor;
   el.style.fontFamily = "'" + font + "', sans-serif";
   el.style.fontSize = size + "px";
 
-  // Render the correct layout
+  const logoHtml = getCardLogoHtml();
+
   if (tpl === 'header-band') {
     el.innerHTML =
+      logoHtml +
       "<div style='background-color: " + accent + "; color: white; padding: 15px; border-radius: 8px 8px 0 0;'>" +
         "<h3 style='margin:0; font-size: 1.4em;'>" + name + "</h3>" +
         "<div style='font-size: 0.9em; opacity: 0.9;'>" + title + "</div>" +
@@ -696,8 +643,8 @@ function updateCard() {
         "<div style='font-size: 0.9em;'>" + email + "</div>" +
       "</div>";
   } else {
-    // Default: Left Accent Bar
     el.innerHTML =
+      logoHtml +
       "<div style='border-left: 6px solid " + accent + "; padding-left: 20px; height: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; padding-bottom: 20px;'>" +
         "<h3 style='margin:0; font-size: 1.4em; font-weight: bold;'>" + name + "</h3>" +
         "<div style='font-size: 0.95em; opacity: 0.8; margin-bottom: 15px;'>" + title + "</div>" +
@@ -705,74 +652,63 @@ function updateCard() {
         "<div style='font-size: 0.9em;'>" + email + "</div>" +
       "</div>";
   }
-}
 
-  // Initialize the drag feature after the HTML is rendered
   initLogoDrag();
 }
 
-// ==========================================
-// THE DRAG LOGIC
-// ==========================================
 function initLogoDrag() {
-    const logo = document.getElementById('drag-logo-wrap');
-    const container = document.getElementById('cardPreview');
-    if (!logo || !container) return;
+  const logo = document.getElementById('drag-logo-wrap');
+  const container = document.getElementById('cardPreview');
+  if (!logo || !container) return;
 
-    let isDragging = false;
-    let startX, startY;
+  let isDragging = false;
+  let startX, startY;
 
-    logo.addEventListener('pointerdown', (e) => {
-        isDragging = true;
-        logo.style.cursor = 'grabbing';
-        // Calculate where the mouse/finger started relative to the logo's top-left corner
-        startX = e.clientX - cardLogoX;
-        startY = e.clientY - cardLogoY;
-        // Captures the pointer so if they move fast, it doesn't drop the logo
-        logo.setPointerCapture(e.pointerId);
-    });
+  logo.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    logo.style.cursor = 'grabbing';
+    startX = e.clientX - cardLogoX;
+    startY = e.clientY - cardLogoY;
+    logo.setPointerCapture(e.pointerId);
+  });
 
-    logo.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        
-        let dx = e.clientX - startX;
-        let dy = e.clientY - startY;
+  logo.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    let dx = e.clientX - startX;
+    let dy = e.clientY - startY;
 
-        // Keep the logo inside the boundaries of the card
-        const containerRect = container.getBoundingClientRect();
-        const logoRect = logo.getBoundingClientRect();
-        
-        if (dx < 0) dx = 0;
-        if (dy < 0) dy = 0;
-        if (dx + logoRect.width > containerRect.width) dx = containerRect.width - logoRect.width;
-        if (dy + logoRect.height > containerRect.height) dy = containerRect.height - logoRect.height;
+    const containerRect = container.getBoundingClientRect();
+    const logoRect = logo.getBoundingClientRect();
 
-        // Save the new position globally
-        cardLogoX = dx;
-        cardLogoY = dy;
+    if (dx < 0) dx = 0;
+    if (dy < 0) dy = 0;
+    if (dx + logoRect.width > containerRect.width) dx = containerRect.width - logoRect.width;
+    if (dy + logoRect.height > containerRect.height) dy = containerRect.height - logoRect.height;
 
-        // Visually update the position
-        logo.style.left = `${cardLogoX}px`;
-        logo.style.top = `${cardLogoY}px`;
-    });
+    cardLogoX = dx;
+    cardLogoY = dy;
+    logo.style.left = `${cardLogoX}px`;
+    logo.style.top = `${cardLogoY}px`;
+  });
 
-    logo.addEventListener('pointerup', (e) => {
-        isDragging = false;
-        logo.style.cursor = 'grab';
-        logo.releasePointerCapture(e.pointerId);
-    });
+  logo.addEventListener('pointerup', (e) => {
+    isDragging = false;
+    logo.style.cursor = 'grab';
+    logo.releasePointerCapture(e.pointerId);
+  });
 }
 
 function buildLetterheadForm() {
   const container = document.getElementById('letterheadBuilder');
   if (!container) return;
+  const lhAmt = getPriceForType('letterhead');
   container.innerHTML =
     '<div class="builder-container">' +
       '<div class="form-panel">' +
         '<div class="form-group"><label>Organization / Business Name</label><input type="text" id="lhOrg" placeholder="Organization Name" oninput="updateLetterhead()" /></div>' +
         '<div class="form-group"><label>Address & Contacts</label><input type="text" id="lhInfo" placeholder="P.O. Box • Phone • Email" oninput="updateLetterhead()" /></div>' +
         '<div class="form-group"><label>Sample Letter Note</label><textarea id="lhBody" placeholder="Optional sample text..." oninput="updateLetterhead()"></textarea></div>' +
-        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'letterhead\')">Download Letterhead PDF (KES ' + singleDocPrice + ')</button>' +
+        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'letterhead\')">Download Letterhead PDF (KES ' + lhAmt + ')</button>' +
       '</div>' +
       '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="letterheadPreview"></div></div>' +
     '</div>';
@@ -808,9 +744,11 @@ function renderCatalogGrid(category, gridId, searchQuery = '') {
     grid.innerHTML = '<div class="ebook-card"><p>No matching items available yet in this section.</p></div>';
     return;
   }
-  
+
   grid.innerHTML = items.map((item) => {
-    const price = Number(item.price || 0);
+    const price = (item.price !== undefined && item.price !== null && item.price !== '')
+      ? Math.max(0, Number(item.price))
+      : getPriceForType(category);
     const hasPdf = item.file_name ? ' • PDF Ready' : '';
     return '<div class="ebook-card">' +
       '<div>' +
@@ -830,23 +768,33 @@ function escapeHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function triggerCatalogFile(fileName) {
+  if (fileName) window.location.href = API_BASE_URL + '/api/download-ebook/' + fileName;
+}
+
+function openPaymentModalFor(type, price) {
+  pendingPrice = Math.max(0, Number(price || 0));
+  if (pendingPrice <= 0) {
+    completeUnlockedDownload(type);
+    return;
+  }
+  const amountEl = document.getElementById('payAmount');
+  if (amountEl) amountEl.textContent = 'Amount: KES ' + pendingPrice;
+  const modal = document.getElementById('paymentModal');
+  if (modal) modal.classList.add('open');
+}
+
 function openCatalogDownload(category, id, price, fileName) {
   currentDownloadType = category;
   currentEbookId = category === 'ebooks' ? id : null;
   currentStudyId = category === 'study' ? id : null;
   currentMagazineId = category === 'magazine' ? id : null;
-  
-  if (price <= 0) {
-    if (fileName) window.location.href = API_BASE_URL + '/api/download-ebook/' + fileName;
-    return;
-  }
-  
-  window.pendingEbookFile = fileName;
-  
-  const amountEl = document.getElementById('payAmount');
-  if (amountEl) amountEl.textContent = 'Amount: KES ' + price;
-  const modal = document.getElementById('paymentModal');
-  if (modal) modal.classList.add('open');
+  window.pendingEbookFile = fileName || null;
+
+  const effectivePrice = (price !== undefined && price !== null && price !== '')
+    ? Number(price)
+    : getPriceForType(category);
+  openPaymentModalFor(category, effectivePrice);
 }
 
 function requestDownload(type) {
@@ -854,12 +802,8 @@ function requestDownload(type) {
   currentEbookId = null;
   currentStudyId = null;
   currentMagazineId = null;
-  window.pendingEbookFile = null; 
-  
-  const amountEl = document.getElementById('payAmount');
-  if (amountEl) amountEl.textContent = 'Amount: KES ' + singleDocPrice;
-  const modal = document.getElementById('paymentModal');
-  if (modal) modal.classList.add('open');
+  window.pendingEbookFile = null;
+  openPaymentModalFor(type, getPriceForType(type));
 }
 
 function closeModal() {
@@ -873,56 +817,58 @@ function recordFailedAttempt(code, reason) {
   failedLogs = failedLogs.slice(0, 30);
 }
 
+async function completeUnlockedDownload(type) {
+  if (window.pendingEbookFile) {
+    const fileToGet = window.pendingEbookFile;
+    window.pendingEbookFile = null;
+    triggerCatalogFile(fileToGet);
+    return;
+  }
+  if (type === 'ats') {
+    await downloadATSWordCV();
+    return;
+  }
+  if (typeof generateDocumentPDF === 'function') {
+    await generateDocumentPDF(type || 'cv');
+  } else {
+    alert('Error: generateDocumentPDF function is missing!');
+  }
+}
+
 async function verifyAndDownload() {
   const input = document.getElementById('mpesaCode');
   const code = (input?.value || '').trim().toUpperCase();
   const btn = document.querySelector('button[onclick="verifyAndDownload()"]');
 
   if (!code) { alert('Please enter an access code.'); return; }
-  if (btn) { btn.disabled = true; btn.innerText = "Verifying..."; }
+  if (btn) { btn.disabled = true; btn.innerText = 'Verifying...'; }
 
   try {
     const res = await fetch(API_BASE_URL + '/api/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' }) 
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' })
     });
-    
+
     const rawText = await res.text();
-    if (!rawText) throw new Error("Empty response from server.");
+    if (!rawText) throw new Error('Empty response from server.');
     const data = JSON.parse(rawText);
-    
+
     if (!data.success) {
-        if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-        alert(data.msg || 'Invalid or already used access code.');
-        return; 
+      recordFailedAttempt(code, data.msg || 'Invalid or already used code');
+      if (btn) { btn.disabled = false; btn.innerText = 'Verify & Unlock'; }
+      alert(data.msg || 'Invalid or already used access code.');
+      return;
     }
-    
-    // --- SUCCESS! ---
+
     closeModal();
-    if (input) input.value = ''; 
-    
-    // Show a success message so we know the frontend got here
-    alert("Code Verified! Preparing your document...");
-
-    if (window.pendingEbookFile) {
-    // If it's an eBook, redirect to the API download link
-    window.location.href = API_BASE_URL + '/api/download-ebook/' + window.pendingEbookFile;
-    window.pendingEbookFile = null;
-    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-} else {
-    // BYPASS the missing function and call generateDocumentPDF directly!
-    if (typeof generateDocumentPDF === 'function') {
-        await generateDocumentPDF(currentDownloadType || 'cv');
-    } else {
-        alert("Error: generateDocumentPDF function is missing!");
-    }
-    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-}
-
+    if (input) input.value = '';
+    alert('Code Verified! Preparing your download...');
+    await completeUnlockedDownload(currentDownloadType || 'cv');
   } catch (error) {
-    if (btn) { btn.disabled = false; btn.innerText = "Verify & Unlock"; }
-    alert('Real Error: ' + error.message); 
+    recordFailedAttempt(code, error.message);
+    if (btn) { btn.disabled = false; btn.innerText = 'Verify & Unlock'; }
+    alert('Real Error: ' + error.message);
   }
 }
 
@@ -930,64 +876,48 @@ async function generateDocumentPDF(type) {
   try {
     const previewId = (type === 'ebooks' || type === 'study' || type === 'magazine') ? 'cvPreview' : type + 'Preview';
     const target = document.getElementById(previewId) || document.querySelector('.doc-preview');
-    
-    // 1. Check if the target exists
+
     if (!target) {
-      alert("Error: Could not find the preview box (" + previewId + ") to generate PDF.");
+      alert('Error: Could not find the preview box (' + previewId + ') to generate PDF.');
       return;
     }
-
-    // 2. Check if the libraries are loaded
     if (!window.html2canvas || !window.jspdf) {
       alert('Error: PDF libraries (html2canvas or jspdf) are not loaded. Check your HTML file.');
       return;
     }
 
-    // 3. Generate the canvas
-    const canvas = await html2canvas(target, { 
-        scale: 1.5, 
-        useCORS: true, 
-        logging: false,
-        backgroundColor: '#ffffff'
+    const canvas = await html2canvas(target, {
+      scale: 1.5,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff'
     });
-    
+
     const imgData = canvas.toDataURL('image/jpeg', 0.85);
     const { jsPDF } = window.jspdf;
-    
+
     const pdf = type === 'card'
       ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
       : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      
+
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
     const imgW = pageW - 8;
     const imgH = Math.min(pageH - 8, (canvas.height * imgW) / canvas.width);
-    
+
     pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
     pdf.save('ResumeMint-' + type + '.pdf');
-
   } catch (error) {
-    // This will catch any crash inside html2canvas or jspdf
-    alert("PDF Generation Failed: " + error.message);
+    alert('PDF Generation Failed: ' + error.message);
   }
 }
 
-function renderBilling() {
-  const area = document.getElementById('billingArea');
-  if (!area) return;
-  area.innerHTML =
-    '<div class="billing-grid">' +
-      '<div class="billing-card"><h3>Single Document</h3><div class="price-tag">KES ' + singleDocPrice + '</div><p>CV, Cover Letter, Business Card, or Letterhead PDF</p></div>' +
-      '<div class="billing-card"><h3>Bundle Pack</h3><div class="price-tag">KES ' + bundleDocPrice + '</div><p>Multi-document access code bundle</p></div>' +
-      '<div class="billing-card"><h3>eBooks, Study & Magazine</h3><div class="price-tag">KES ' + ebookBasePrice + '</div><p>Instant PDF downloads after code verification</p></div>' +
-    '</div>';
-}
 function loginAdmin() {
   const passInput = document.getElementById('adminPass');
   const pass = passInput ? passInput.value.trim() : '';
-  
+
   if (!pass) { alert('Please enter your admin password.'); return; }
-  
+
   if (pass === adminPassword) {
     isAdmin = true;
     const loginBox = document.getElementById('adminLogin');
@@ -1011,13 +941,40 @@ function updateAdminPasswordSetting() {
   alert('Admin password updated.');
 }
 
+function saveDownloadPricesSetting() {
+  prices = {
+    cv: Math.max(0, Number(document.getElementById('priceCv')?.value ?? DEFAULT_PRICES.cv)),
+    ats: Math.max(0, Number(document.getElementById('priceAts')?.value ?? DEFAULT_PRICES.ats)),
+    cover: Math.max(0, Number(document.getElementById('priceCover')?.value ?? DEFAULT_PRICES.cover)),
+    card: Math.max(0, Number(document.getElementById('priceCard')?.value ?? DEFAULT_PRICES.card)),
+    letterhead: Math.max(0, Number(document.getElementById('priceLetterhead')?.value ?? DEFAULT_PRICES.letterhead)),
+    ebooks: Math.max(0, Number(document.getElementById('priceEbooks')?.value ?? DEFAULT_PRICES.ebooks)),
+    study: Math.max(0, Number(document.getElementById('priceStudy')?.value ?? DEFAULT_PRICES.study)),
+    magazine: Math.max(0, Number(document.getElementById('priceMagazine')?.value ?? DEFAULT_PRICES.magazine))
+  };
+  singleDocPrice = prices.cv;
+  atsDocPrice = prices.ats;
+  ebookBasePrice = prices.ebooks;
+  localStorage.setItem('rm_prices', JSON.stringify(prices));
+
+  buildCVForm();
+  buildCoverForm();
+  buildCardForm();
+  buildLetterheadForm();
+  renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
+  renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
+  renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
+  loadDrafts();
+  alert('Download prices updated.');
+}
+
 async function generateAccessCode() {
   try {
     const res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
     const data = await res.json();
-    
+
     if (data.success && data.code) {
-      if (typeof validCodes !== 'undefined' && Array.isArray(validCodes)) validCodes.push(data.code);
+      if (Array.isArray(validCodes)) validCodes.push(data.code);
       if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
       alert('Generated cross-device code: ' + data.code);
       return data.code;
@@ -1041,7 +998,8 @@ function saveAnnouncementSetting() {
 async function publishCatalogItem() {
   const cat = document.getElementById('pubCategory')?.value || 'ebooks';
   const title = (document.getElementById('pubTitle')?.value || '').trim();
-  const price = Number(document.getElementById('pubPrice')?.value || 0);
+  const rawPrice = document.getElementById('pubPrice')?.value;
+  const price = (rawPrice !== '' && rawPrice !== undefined) ? Math.max(0, Number(rawPrice)) : getPriceForType(cat);
   const fileInput = document.getElementById('pubFile');
   const file = fileInput?.files?.[0];
 
@@ -1057,17 +1015,17 @@ async function publishCatalogItem() {
   formData.append('description', document.getElementById('pubDesc')?.value || '');
 
   const btn = document.querySelector('button[onclick="publishCatalogItem()"]');
-  if (btn) { btn.innerText = "Uploading to Cloudflare..."; btn.disabled = true; }
+  if (btn) { btn.innerText = 'Uploading to Cloudflare...'; btn.disabled = true; }
 
   try {
     const res = await fetch(API_BASE_URL + '/api/admin/upload-ebook', { method: 'POST', body: formData });
     const data = await res.json();
-    
+
     if (data.success) {
       alert('Successfully uploaded to Cloudflare!');
-      if (fileInput) fileInput.value = ''; 
+      if (fileInput) fileInput.value = '';
       if (document.getElementById('pubTitle')) document.getElementById('pubTitle').value = '';
-      
+
       await syncSharedCatalogFromCloud();
       renderCatalogGrid('ebooks', 'ebooksGrid', '');
       renderCatalogGrid('study', 'studyGrid', '');
@@ -1078,14 +1036,14 @@ async function publishCatalogItem() {
   } catch (error) {
     alert('Network error while uploading eBook.');
   } finally {
-    if (btn) { btn.innerText = "Publish Item"; btn.disabled = false; }
+    if (btn) { btn.innerText = 'Publish Item'; btn.disabled = false; }
   }
 }
 
 async function renderAdminDashboard() {
   const dash = document.getElementById('adminDashboard');
   if (!dash) return;
-  
+
   dash.innerHTML = '<p>Loading dashboard stats from Cloudflare...</p>';
 
   let trafficCount = 0;
@@ -1100,7 +1058,7 @@ async function renderAdminDashboard() {
       downloadCount = data.downloads;
       activeCodesCount = data.active_codes;
     }
-  } catch (e) { console.log("Failed to load stats"); }
+  } catch (e) { console.log('Failed to load stats'); }
 
   dash.innerHTML =
     '<div class="stats-grid">' +
@@ -1108,6 +1066,18 @@ async function renderAdminDashboard() {
       '<div class="stat-card"><span>Successful Downloads</span><strong>' + downloadCount + '</strong></div>' +
       '<div class="stat-card"><span>Unsuccessful Downloads</span><strong>' + failedDownloads + '</strong></div>' +
       '<div class="stat-card"><span>Active Codes</span><strong>' + activeCodesCount + '</strong></div>' +
+    '</div>' +
+    '<div class="admin-panel-box">' +
+      '<h3>Download Prices (KES)</h3>' +
+      '<div class="form-group"><label>CV PDF Price</label><input type="number" id="priceCv" min="0" value="' + prices.cv + '" /></div>' +
+      '<div class="form-group"><label>ATS Word CV Price</label><input type="number" id="priceAts" min="0" value="' + prices.ats + '" /></div>' +
+      '<div class="form-group"><label>Cover Letter PDF Price</label><input type="number" id="priceCover" min="0" value="' + prices.cover + '" /></div>' +
+      '<div class="form-group"><label>Business Card PDF Price</label><input type="number" id="priceCard" min="0" value="' + prices.card + '" /></div>' +
+      '<div class="form-group"><label>Letterhead PDF Price</label><input type="number" id="priceLetterhead" min="0" value="' + prices.letterhead + '" /></div>' +
+      '<div class="form-group"><label>Default eBooks Price</label><input type="number" id="priceEbooks" min="0" value="' + prices.ebooks + '" /></div>' +
+      '<div class="form-group"><label>Default Study Centre Price</label><input type="number" id="priceStudy" min="0" value="' + prices.study + '" /></div>' +
+      '<div class="form-group"><label>Default Magazine Price</label><input type="number" id="priceMagazine" min="0" value="' + prices.magazine + '" /></div>' +
+      '<button type="button" class="btn primary" onclick="saveDownloadPricesSetting()">Save Download Prices</button>' +
     '</div>' +
     '<div class="admin-panel-box">' +
       '<h3>Cloudflare Access Codes</h3>' +
@@ -1131,7 +1101,7 @@ async function renderAdminDashboard() {
       '<div class="form-group"><label>Audience / Tag</label><input type="text" id="pubTag" placeholder="e.g. Students, Teachers, Job Seekers" /></div>' +
       '<div class="form-group"><label>Title</label><input type="text" id="pubTitle" placeholder="Enter book, study guide, or magazine title" /></div>' +
       '<div class="form-group"><label>Summary / Notes (Optional)</label><textarea id="pubDesc" placeholder="Short description for users..."></textarea></div>' +
-      '<div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="pubPrice" value="50" /></div>' +
+      '<div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="pubPrice" value="' + prices.ebooks + '" /></div>' +
       '<div class="form-group"><label>Attach PDF File</label><input type="file" id="pubFile" accept="application/pdf" /></div>' +
       '<button type="button" class="btn primary" onclick="publishCatalogItem()">Publish Item</button>' +
     '</div>' +
@@ -1157,70 +1127,57 @@ function attachNavListeners() {
 }
 
 async function initApp() {
-  try { attachNavListeners(); } catch (e) { console.log("Menu error", e); }
-  
-  try { buildCVForm(); } catch (e) { console.log("CV error", e); }
-  try { buildCoverForm(); } catch (e) { console.log("Cover error", e); }
-  try { buildCardForm(); } catch (e) { console.log("Card error", e); }
-  try { buildLetterheadForm(); } catch (e) { console.log("Letterhead error", e); }
-  
+  try { attachNavListeners(); } catch (e) { console.log('Menu error', e); }
+
+  try { buildCVForm(); } catch (e) { console.log('CV error', e); }
+  try { buildCoverForm(); } catch (e) { console.log('Cover error', e); }
+  try { buildCardForm(); } catch (e) { console.log('Card error', e); }
+  try { buildLetterheadForm(); } catch (e) { console.log('Letterhead error', e); }
+
   try { renderAnnouncement(); } catch (e) {}
-  try { renderBilling(); } catch (e) {}
   try { populateCustomizers(); } catch (e) {}
-  
+
   try { await syncSharedCatalogFromCloud(); } catch (_) {}
   try { renderCatalogGrid('ebooks', 'ebooksGrid'); } catch (e) {}
+  try { renderCatalogGrid('study', 'studyGrid'); } catch (e) {}
+  try { renderCatalogGrid('magazine', 'magazineGrid'); } catch (e) {}
+  try { loadDrafts(); } catch (e) {}
 }
-  
-  renderCatalogGrid('ebooks', 'ebooksGrid');
-  renderCatalogGrid('study', 'studyGrid');
-  renderCatalogGrid('magazine', 'magazineGrid');
 
-  // ADD THIS LINE:
-  loadDrafts(); 
-}
 document.addEventListener('DOMContentLoaded', initApp);
-// ==========================================
-// AUTOSAVE FEATURE
-// ==========================================
+
 document.addEventListener('input', function(e) {
-    // Check if the element is an input, textarea, or select with an ID
-    if (e.target && e.target.id && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
-        // Don't save the payment code or admin password fields
-        if (e.target.id === 'mpesaCode' || e.target.id === 'adminPass' || e.target.id === 'newAdminPass') return;
-        
-        // Save to local storage with a prefix
-        localStorage.setItem('rm_autosave_' + e.target.id, e.target.value);
-    }
+  if (e.target && e.target.id && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+    if (e.target.id === 'mpesaCode' || e.target.id === 'adminPass' || e.target.id === 'newAdminPass') return;
+    localStorage.setItem('rm_autosave_' + e.target.id, e.target.value);
+  }
 });
 
 function loadDrafts() {
-    // Find all inputs, textareas, and selects
-    const elements = document.querySelectorAll('input, textarea, select');
-    elements.forEach(el => {
-        if (el.id && el.type !== 'file') { // Don't try to autofill file uploads
-            const savedValue = localStorage.getItem('rm_autosave_' + el.id);
-            if (savedValue !== null) {
-                el.value = savedValue;
-            }
-        }
-    });
+  const elements = document.querySelectorAll('input, textarea, select');
+  elements.forEach(el => {
+    if (el.id && el.type !== 'file') {
+      const savedValue = localStorage.getItem('rm_autosave_' + el.id);
+      if (savedValue !== null) {
+        el.value = savedValue;
+      }
+    }
+  });
 
-    // Trigger the preview updates so the saved text shows up immediately
-    if (typeof updateCV === 'function') updateCV();
-    if (typeof updateCover === 'function') updateCover();
-    if (typeof updateCard === 'function') updateCard();
-    if (typeof updateLetterhead === 'function') updateLetterhead();
+  if (typeof updateCV === 'function') updateCV();
+  if (typeof updateCover === 'function') updateCover();
+  if (typeof updateCard === 'function') updateCard();
+  if (typeof updateLetterhead === 'function') updateLetterhead();
 }
 
 async function downloadATSWordCV() {
   if (!window.docx) {
-    alert("Word generator is loading. Please wait.");
+    alert('Word generator is loading. Please wait.');
     return;
   }
-  
+
   const { Document, Packer, Paragraph, TextRun, AlignmentType, HeadingLevel } = window.docx;
-  
+
   const name = document.getElementById('cvName')?.value || 'Your Name';
   const role = document.getElementById('cvRole')?.value || 'Professional';
   const contact = document.getElementById('cvContact')?.value || '';
@@ -1237,20 +1194,20 @@ async function downloadATSWordCV() {
         new Paragraph({ text: name.toUpperCase(), heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER }),
         new Paragraph({ text: role, alignment: AlignmentType.CENTER }),
         new Paragraph({ text: contact, alignment: AlignmentType.CENTER, spacing: { after: 400 } }),
-        
-        new Paragraph({ text: "PROFESSIONAL SUMMARY", heading: HeadingLevel.HEADING_2 }),
+
+        new Paragraph({ text: 'PROFESSIONAL SUMMARY', heading: HeadingLevel.HEADING_2 }),
         new Paragraph({ text: summary, spacing: { after: 200 } }),
-        
-        new Paragraph({ text: "WORK EXPERIENCE", heading: HeadingLevel.HEADING_2 }),
+
+        new Paragraph({ text: 'WORK EXPERIENCE', heading: HeadingLevel.HEADING_2 }),
         new Paragraph({ text: exp, spacing: { after: 200 } }),
-        
-        new Paragraph({ text: "EDUCATION", heading: HeadingLevel.HEADING_2 }),
+
+        new Paragraph({ text: 'EDUCATION', heading: HeadingLevel.HEADING_2 }),
         new Paragraph({ text: edu, spacing: { after: 200 } }),
-        
-        new Paragraph({ text: "SKILLS", heading: HeadingLevel.HEADING_2 }),
+
+        new Paragraph({ text: 'SKILLS', heading: HeadingLevel.HEADING_2 }),
         new Paragraph({ text: skills, spacing: { after: 200 } }),
-        
-        new Paragraph({ text: "REFEREES", heading: HeadingLevel.HEADING_2 }),
+
+        new Paragraph({ text: 'REFEREES', heading: HeadingLevel.HEADING_2 }),
         new Paragraph({ text: refs })
       ]
     }]
@@ -1259,3 +1216,4 @@ async function downloadATSWordCV() {
   const blob = await Packer.toBlob(doc);
   saveAs(blob, name.replace(/\s+/g, '_') + '_ATS_Resume.docx');
 }
+
