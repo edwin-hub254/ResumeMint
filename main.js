@@ -178,20 +178,6 @@ function showSection(id) {
 }
 
 function populateCustomizers() {
-  document.querySelectorAll('.doc-font-select').forEach((sel) => {
-    sel.innerHTML = FONT_OPTIONS.map((f) => '<option value="' + f + '">' + f + '</option>').join('');
-    sel.value = 'Inter';
-  });
-  
-  document.querySelectorAll('.doc-size-select').forEach((sel) => {
-    let opts = '';
-    for (let i = 1; i <= 50; i++) {
-      opts += '<option value="' + i + '"' + (i === 15 ? ' selected' : '') + '>' + i + '</option>';
-    }
-    sel.innerHTML = opts;
-    sel.value = '15';
-  });
-  
   document.querySelectorAll('.doc-customizer').forEach((box) => {
     if (box.dataset.bound === '1') return;
     box.dataset.bound = '1';
@@ -205,29 +191,34 @@ function populateCustomizers() {
     const tplSelect = box.querySelector('.doc-template-select');
     const dots = box.querySelectorAll('.dot-btn');
     
-    const applyStyle = () => applyDocStyle(type);
+    const applyStyle = () => {
+      if (type === 'cv') updateCV();
+      if (type === 'card') updateCard();
+      if (type === 'cover') updateCover();
+      if (type === 'letterhead') updateLetterhead();
+    };
     
     dots.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         dots.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const col = btn.dataset.color || btn.style.backgroundColor || '#0f766e';
-        if (accentInput) accentInput.value = rgbOrHexToInputHex(col);
+        if (accentInput) accentInput.value = btn.dataset.color;
         applyStyle();
       });
     });
     
-    if (accentInput) { accentInput.addEventListener('input', applyStyle); }
-    if (textInput) { textInput.addEventListener('input', applyStyle); }
-    if (bgInput) { bgInput.addEventListener('input', applyStyle); }
-    if (fontSelect) { fontSelect.addEventListener('change', applyStyle); }
-    if (sizeSelect) { sizeSelect.addEventListener('change', applyStyle); }
-    if (tplSelect) { tplSelect.addEventListener('change', applyStyle); }
+    if (accentInput) accentInput.addEventListener('input', applyStyle);
+    if (textInput) textInput.addEventListener('input', applyStyle);
+    if (bgInput) bgInput.addEventListener('input', applyStyle);
+    if (fontSelect) fontSelect.addEventListener('change', applyStyle);
+    if (sizeSelect) sizeSelect.addEventListener('change', applyStyle);
+    if (tplSelect) tplSelect.addEventListener('change', applyStyle);
     
     applyStyle();
   });
 }
+
 
 function rgbOrHexToInputHex(val) {
   const s = String(val || '').trim();
@@ -533,36 +524,68 @@ function buildCardForm() {
   if (!container) return;
   
   container.innerHTML =
-    '<div class="builder-container">' +
-      '<div class="form-panel">' +
-        '<div class="form-group"><label>Name or Brand</label><input type="text" id="cardName" placeholder="e.g. Edwin Kereu" oninput="updateCard()" /></div>' +
-        '<div class="form-group"><label>Title / Tagline</label><input type="text" id="cardTitle" placeholder="e.g. Operations & Logistics" oninput="updateCard()" /></div>' +
-        '<div class="form-group"><label>Phone</label><input type="text" id="cardPhone" placeholder="+254 700 000 000" oninput="updateCard()" /></div>' +
-        '<div class="form-group"><label>Email / Website</label><input type="text" id="cardEmail" placeholder="name@domain.com" oninput="updateCard()" /></div>' +
-        
-        '<div class="form-group"><label>Business Logo / Icon</label>' +
-          '<select id="cardLogoMode" onchange="toggleCardLogoSource(); updateCard();">' +
-            '<option value="none">No Logo</option>' +
-            '<option value="briefcase">💼 Briefcase (Professional)</option>' +
-            '<option value="globe">🌐 Globe (Global/Web)</option>' +
-            '<option value="phone">📞 Phone (Communication)</option>' +
-            '<option value="email">✉️ Email (Contact)</option>' +
-            '<option value="star">⭐ Star (Premium)</option>' +
-            '<option value="upload">Upload Custom Logo</option>' +
-          '</select>' +
-          '<div class="photo-upload-row" id="cardLogoUploadRow" style="display:none; margin-top: 10px;">' +
-            '<input type="file" id="cardLogoFile" accept="image/*" onchange="handleCardLogoUpload(this)" />' +
-          '</div>' +
-        '</div>' +
+    "<div class='builder-container'>" +
+      "<div class='form-panel'>" +
+        // The Customizer UI
+        "<div class='doc-customizer' data-doc-type='card'>" +
+          
+          // Color Dots
+          "<div style='display:flex; gap:10px; margin-bottom:15px;'>" +
+            "<button class='dot-btn active' data-color='#0f766e' style='background:#0f766e; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button class='dot-btn' data-color='#2563eb' style='background:#2563eb; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button class='dot-btn' data-color='#dc2626' style='background:#dc2626; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+            "<button class='dot-btn' data-color='#9333ea' style='background:#9333ea; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
+          "</div>" +
 
-        '<div class="form-group"><label>Card Background Color</label><input type="color" id="cardBgColor" value="#ffffff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;" oninput="applyCardBackground(this.value)" /></div>' +
-        '<p style="font-size: 12px; color: #64748b; margin-top: -10px; margin-bottom: 15px;">💡 Tip: After selecting a logo, you can drag it around the preview card!</p>' +
+          // Template Selector
+          "<div class='form-group'><label>Template</label>" +
+            "<select class='doc-template-select'>" +
+              "<option value='sidebar-left'>Left Accent Bar</option>" +
+              "<option value='header-band'>Header Band</option>" +
+            "</select>" +
+          "</div>" +
+
+          // Font Selector
+          "<div class='form-group'><label>Font</label>" +
+            "<select class='doc-font-select'>" +
+              "<option value='Inter'>Inter</option>" +
+              "<option value='Lora'>Lora</option>" +
+              "<option value='Playfair Display'>Playfair Display</option>" +
+              "<option value='Roboto'>Roboto</option>" +
+            "</select>" +
+          "</div>" +
+
+          // Size Selector
+          "<div class='form-group'><label>Size (1-50)</label>" +
+            "<select class='doc-size-select'>" +
+              "<option value='12'>12 px</option>" +
+              "<option value='15' selected>15 px</option>" +
+              "<option value='18'>18 px</option>" +
+              "<option value='22'>22 px</option>" +
+            "</select>" +
+          "</div>" +
+
+          // Color Pickers
+          "<div class='form-group'><label>Theme Color</label><input type='color' class='doc-accent-picker' value='#0f766e' style='width:100%; height:40px; padding:2px;'></div>" +
+          "<div class='form-group'><label>Text Color</label><input type='color' class='doc-text-picker' value='#1e293b' style='width:100%; height:40px; padding:2px;'></div>" +
+          "<div class='form-group'><label>Card Background Color</label><input type='color' class='doc-bg-picker' value='#ffffff' style='width:100%; height:40px; padding:2px;'></div>" +
+        "</div>" +
+
+        // Text Inputs for the Card
+        "<div class='form-group'><label>Name or Brand</label><input type='text' id='cardName' placeholder='e.g. Edwin Kereu' oninput='updateCard()' /></div>" +
+        "<div class='form-group'><label>Title / Tagline</label><input type='text' id='cardTitle' placeholder='e.g. Operations & Logistics' oninput='updateCard()' /></div>" +
+        "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' placeholder='+254 700 000 000' oninput='updateCard()' /></div>" +
+        "<div class='form-group'><label>Email / Website</label><input type='text' id='cardEmail' placeholder='name@domain.com' oninput='updateCard()' /></div>" +
         
-        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'card\')">Download Business Card PDF (KES ' + singleDocPrice + ')</button>' +
-      '</div>' +
-      // Added position: relative and overflow: hidden so the logo stays inside the card
-      '<div class="preview-panel"><div class="doc-preview business-card-box doc-styled-target" id="cardPreview" style="background-color: #ffffff; position: relative; overflow: hidden;"></div></div>' +
-    '</div>';
+        "<button type='button' class='btn primary' style='width:100%; margin-top:15px;' onclick=\"requestDownload('card')\">Download Business Card PDF (KES \" + singleDocPrice + \")</button>" +
+      "</div>" +
+      
+      // The Preview Panel
+      "<div class='preview-panel'>" +
+        "<div class='doc-preview business-card-box doc-styled-target' id='cardPreview' style='position: relative; overflow: hidden;'></div>" +
+      "</div>" +
+    "</div>";
+    
   updateCard();
 }
 
@@ -644,18 +667,45 @@ function updateCard() {
   const phone = document.getElementById('cardPhone')?.value || '+254 700 000 000';
   const email = document.getElementById('cardEmail')?.value || 'you@example.com';
   
-  const logoHtml = getCardLogoHtml();
+  // Get the customizer box for cards
+  const box = document.querySelector('.doc-customizer[data-doc-type="card"]');
+  
+  // Read all the selected styles
+  const accent = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
+  const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
+  const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
+  const font = box?.querySelector('.doc-font-select')?.value || 'Inter';
+  const size = box?.querySelector('.doc-size-select')?.value || '15';
+  const tpl = box?.querySelector('.doc-template-select')?.value || 'sidebar-left';
 
-  // Render the card. Notice we removed the flex layout so the text stays centered
-  // while the logo floats independently on top.
-  el.innerHTML =
-    logoHtml + // Draggable logo goes first
-    '<div style="border-left:4px solid var(--doc-accent,#0f766e); padding-left:16px; height: 100%; display: flex; flex-direction: column; justify-content: center; pointer-events: none;">' +
-      '<h4 style="margin:0; font-size: 1.3em;">' + name + '</h4>' +
-      '<div style="font-size:0.9em;opacity:0.85;margin-bottom:12px;">' + title + '</div>' +
-      '<div style="font-size:0.9em; margin-top: auto;">' + phone + '</div>' +
-      '<div style="font-size:0.9em;">' + email + '</div>' +
-    '</div>';
+  // Apply the styles to the preview container
+  el.style.backgroundColor = bgColor;
+  el.style.color = textColor;
+  el.style.fontFamily = "'" + font + "', sans-serif";
+  el.style.fontSize = size + "px";
+
+  // Render the correct layout
+  if (tpl === 'header-band') {
+    el.innerHTML =
+      "<div style='background-color: " + accent + "; color: white; padding: 15px; border-radius: 8px 8px 0 0;'>" +
+        "<h3 style='margin:0; font-size: 1.4em;'>" + name + "</h3>" +
+        "<div style='font-size: 0.9em; opacity: 0.9;'>" + title + "</div>" +
+      "</div>" +
+      "<div style='padding: 15px;'>" +
+        "<div style='font-size: 0.9em; margin-bottom: 5px;'>" + phone + "</div>" +
+        "<div style='font-size: 0.9em;'>" + email + "</div>" +
+      "</div>";
+  } else {
+    // Default: Left Accent Bar
+    el.innerHTML =
+      "<div style='border-left: 6px solid " + accent + "; padding-left: 20px; height: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; padding-bottom: 20px;'>" +
+        "<h3 style='margin:0; font-size: 1.4em; font-weight: bold;'>" + name + "</h3>" +
+        "<div style='font-size: 0.95em; opacity: 0.8; margin-bottom: 15px;'>" + title + "</div>" +
+        "<div style='font-size: 0.9em; margin-bottom: 5px;'>" + phone + "</div>" +
+        "<div style='font-size: 0.9em;'>" + email + "</div>" +
+      "</div>";
+  }
+}
 
   // Initialize the drag feature after the HTML is rendered
   initLogoDrag();
