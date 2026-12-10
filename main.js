@@ -1157,16 +1157,20 @@ function attachNavListeners() {
 }
 
 async function initApp() {
-  attachNavListeners();
-  renderAnnouncement();
-  buildCVForm();
-  buildCoverForm();
-  buildCardForm();
-  buildLetterheadForm();
-  populateCustomizers();
-  renderBilling();
+  try { attachNavListeners(); } catch (e) { console.log("Menu error", e); }
+  
+  try { buildCVForm(); } catch (e) { console.log("CV error", e); }
+  try { buildCoverForm(); } catch (e) { console.log("Cover error", e); }
+  try { buildCardForm(); } catch (e) { console.log("Card error", e); }
+  try { buildLetterheadForm(); } catch (e) { console.log("Letterhead error", e); }
+  
+  try { renderAnnouncement(); } catch (e) {}
+  try { renderBilling(); } catch (e) {}
+  try { populateCustomizers(); } catch (e) {}
   
   try { await syncSharedCatalogFromCloud(); } catch (_) {}
+  try { renderCatalogGrid('ebooks', 'ebooksGrid'); } catch (e) {}
+}
   
   renderCatalogGrid('ebooks', 'ebooksGrid');
   renderCatalogGrid('study', 'studyGrid');
