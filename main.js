@@ -1,1219 +1,381 @@
 const API_BASE_URL = 'https://resumemint-api.edwin-kereu.workers.dev';
+const FONT_OPTIONS = ['Arial', 'Calibri', 'Times New Roman', 'Cambria', 'Georgia', 'Verdana', 'Trebuchet MS', 'Courier New', 'Tahoma', 'Garamond', 'Consolas', 'Inter', 'Lora', 'Playfair Display', 'Merriweather', 'Poppins', 'Roboto'];
+const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72];
 
 const JOB_PROFILES = [
-  {
-    keywords: ['developer', 'software', 'engineer', 'programmer', 'it ', 'tech', 'web'],
-    summary: 'Detail-oriented Software Engineer with a strong foundation in building scalable web applications. Proficient in modern programming languages and frameworks, with a passion for writing clean code, solving complex problems, and delivering high-quality digital solutions.',
-    skills: 'JavaScript, Python, React, Node.js, API Integration, Database Management, Problem Solving, Agile Methodologies, Git Version Control.'
-  },
-  {
-    keywords: ['manager', 'director', 'lead', 'head', 'supervisor', 'operations'],
-    summary: 'Results-driven Operations Manager with extensive experience in leading cross-functional teams and optimizing daily workflows. Proven track record of improving operational efficiency, reducing costs, and driving team performance to meet organizational goals.',
-    skills: 'Team Leadership, Strategic Planning, Process Improvement, Project Management, Conflict Resolution, Budgeting, Performance Tracking, Communication.'
-  },
-  {
-    keywords: ['sales', 'marketing', 'business', 'account', 'executive'],
-    summary: 'Dynamic Sales & Marketing Professional with a proven ability to build strong client relationships and drive revenue growth. Skilled in identifying market opportunities, executing strategic campaigns, and exceeding sales targets through effective communication and negotiation.',
-    skills: 'B2B Sales, Market Research, Digital Marketing, Client Relationship Management, Negotiation, Lead Generation, CRM Software, Public Speaking.'
-  },
-  {
-    keywords: ['accountant', 'finance', 'auditor', 'bookkeeper', 'financial'],
-    summary: 'Highly analytical Finance Professional with a strong background in financial reporting, auditing, and compliance. Adept at managing budgets, reconciling accounts, and providing actionable financial insights to support strategic business decisions.',
-    skills: 'Financial Reporting, Auditing, Budgeting, Tax Preparation, QuickBooks, Excel (Advanced), Risk Assessment, Attention to Detail.'
-  },
-  {
-    keywords: ['admin', 'assistant', 'secretary', 'receptionist', 'clerk', 'support'],
-    summary: 'Organized and proactive Administrative Professional with a talent for streamlining office operations and providing top-tier support to executives. Skilled in schedule management, correspondence, and ensuring a smooth daily workflow.',
-    skills: 'Office Management, Data Entry, Schedule Coordination, Customer Service, Microsoft Office Suite, Confidentiality, Event Planning.'
-  },
-  {
-    keywords: ['customer', 'service', 'care', 'help desk'],
-    summary: 'Empathetic and solution-focused Customer Service Specialist dedicated to delivering exceptional client experiences. Skilled in resolving complex issues, managing high-volume inquiries, and maintaining strong customer satisfaction ratings.',
-    skills: 'Active Listening, Conflict Resolution, CRM Systems, Product Knowledge, Patience, Clear Communication, Multitasking.'
-  },
-  {
-    keywords: ['teacher', 'education', 'tutor', 'lecturer', 'trainer'],
-    summary: 'Passionate Educator dedicated to fostering a positive and engaging learning environment. Skilled in curriculum development, classroom management, and adapting teaching methods to meet diverse student needs to ensure academic success.',
-    skills: 'Lesson Planning, Classroom Management, Student Assessment, Curriculum Development, Public Speaking, Mentoring, Patience.'
-  }
+  { keywords: ['developer', 'software', 'engineer', 'tech', 'it'], summary: 'Detail-oriented Software Engineer with a strong foundation in building scalable web applications. Proficient in modern programming languages and frameworks, with a passion for writing clean code and delivering high-quality digital solutions.', skills: 'JavaScript, Python, React, Node.js, API Integration, Database Management, Problem Solving, Agile Methodologies.', coverLetter: 'Dear Hiring Manager,\n\nI am writing to express my strong interest in the [ROLE] position. With a solid foundation in software development and a passion for building efficient, scalable solutions, I am confident in my ability to contribute effectively to your team.\n\nSincerely,\n[NAME]' },
+  { keywords: ['manager', 'director', 'lead', 'operations'], summary: 'Results-driven Operations Manager with extensive experience in leading cross-functional teams and optimizing daily workflows. Proven track record of improving operational efficiency and driving team performance.', skills: 'Team Leadership, Strategic Planning, Process Improvement, Project Management, Conflict Resolution, Budgeting.', coverLetter: 'Dear Hiring Manager,\n\nI am excited to apply for the [ROLE] position. With a proven track record in operations management and team leadership, I excel at optimizing workflows and driving projects to completion.\n\nSincerely,\n[NAME]' },
+  { keywords: ['sales', 'marketing', 'business'], summary: 'Dynamic Sales & Marketing Professional with a proven ability to build strong client relationships and drive revenue growth. Skilled in identifying market opportunities and exceeding sales targets.', skills: 'B2B Sales, Market Research, Digital Marketing, Client Relationship Management, Negotiation.', coverLetter: 'Dear Hiring Manager,\n\nI am writing to express my enthusiasm for the [ROLE] position. My background in sales and marketing has equipped me with the skills to build lasting client relationships and consistently exceed revenue targets.\n\nSincerely,\n[NAME]' }
 ];
 
 const DEFAULT_PROFILE = {
-  summary: 'Highly motivated professional with a strong track record of delivering results. Possesses excellent communication skills, a proactive attitude, and the ability to adapt quickly to new challenges in dynamic environments.',
-  skills: 'Communication, Teamwork, Problem Solving, Time Management, Adaptability, Critical Thinking, Microsoft Office.'
+  summary: 'Highly motivated professional with a strong track record of delivering results. Possesses excellent communication skills, a proactive attitude, and the ability to adapt quickly to new challenges.',
+  skills: 'Communication, Teamwork, Problem Solving, Time Management, Adaptability, Critical Thinking.',
+  coverLetter: 'Dear Hiring Manager,\n\nI am writing to express my strong interest in the [ROLE] position. With my diverse skill set and proactive attitude, I am confident in my ability to contribute effectively to your team.\n\nSincerely,\n[NAME]'
 };
 
-function suggestCVContent() {
-  const roleInput = document.getElementById('cvRole')?.value || '';
-  const summaryInput = document.getElementById('cvSummary');
-  const skillsInput = document.getElementById('cvSkills');
-  if (!summaryInput || !skillsInput) return;
-
-  const cleanRole = roleInput.toLowerCase().trim();
-  let matchedProfile = null;
-  if (cleanRole.length > 2) {
-    for (const profile of JOB_PROFILES) {
-      if (profile.keywords.some(kw => cleanRole.includes(kw))) {
-        matchedProfile = profile;
-        break;
-      }
-    }
-  }
-  if (!matchedProfile) matchedProfile = DEFAULT_PROFILE;
-
-  summaryInput.value = matchedProfile.summary;
-  skillsInput.value = matchedProfile.skills;
-  updateCV();
-
-  summaryInput.style.transition = 'background-color 0.3s';
-  skillsInput.style.transition = 'background-color 0.3s';
-  summaryInput.style.backgroundColor = '#ccfbf1';
-  skillsInput.style.backgroundColor = '#ccfbf1';
-  setTimeout(() => {
-    summaryInput.style.backgroundColor = '';
-    skillsInput.style.backgroundColor = '';
-  }, 1000);
-}
-
-const DEFAULT_PRICES = {
-  cv: 50,
-  ats: 30,
-  cover: 50,
-  card: 50,
-  letterhead: 50,
-  ebooks: 50,
-  study: 50,
-  magazine: 50
-};
-
-let prices = loadSavedPrices();
-let singleDocPrice = prices.cv;
-let atsDocPrice = prices.ats;
-let ebookBasePrice = prices.ebooks;
-
-function loadSavedPrices() {
-  try {
-    const raw = JSON.parse(localStorage.getItem('rm_prices') || '{}');
-    return {
-      cv: Math.max(0, Number(raw.cv ?? DEFAULT_PRICES.cv)),
-      ats: Math.max(0, Number(raw.ats ?? DEFAULT_PRICES.ats)),
-      cover: Math.max(0, Number(raw.cover ?? DEFAULT_PRICES.cover)),
-      card: Math.max(0, Number(raw.card ?? DEFAULT_PRICES.card)),
-      letterhead: Math.max(0, Number(raw.letterhead ?? DEFAULT_PRICES.letterhead)),
-      ebooks: Math.max(0, Number(raw.ebooks ?? DEFAULT_PRICES.ebooks)),
-      study: Math.max(0, Number(raw.study ?? DEFAULT_PRICES.study)),
-      magazine: Math.max(0, Number(raw.magazine ?? DEFAULT_PRICES.magazine))
-    };
-  } catch (_) {
-    return { ...DEFAULT_PRICES };
-  }
-}
-
-function getPriceForType(type, overridePrice = null) {
-  if (overridePrice !== null && overridePrice !== undefined && !Number.isNaN(Number(overridePrice))) {
-    return Math.max(0, Number(overridePrice));
-  }
-  if (type === 'ats') return prices.ats;
-  if (type === 'cover') return prices.cover;
-  if (type === 'card') return prices.card;
-  if (type === 'letterhead') return prices.letterhead;
-  if (type === 'ebooks') return prices.ebooks;
-  if (type === 'study') return prices.study;
-  if (type === 'magazine') return prices.magazine;
-  return prices.cv;
-}
-
-let announcementText = localStorage.getItem('rm_announcement') || '';
+let prices = JSON.parse(localStorage.getItem('rm_prices') || '{"cv":50,"cover":50,"card":50,"letterhead":50}');
 let adminPassword = localStorage.getItem('rm_admin_pass') || 'Edwin@1990';
 let isAdmin = false;
-
 let currentDownloadType = null;
-let currentEbookId = null;
-let currentStudyId = null;
-let currentMagazineId = null;
 let pendingPrice = 0;
-
 let validCodes = [];
-let usedCodes = [];
-let failedDownloads = 0;
-let failedLogs = [];
-let sharedCatalog = { ebooks: [], study: [], magazine: [] };
 
-function renderAnnouncement() {
-  const bar = document.getElementById('announcementBar');
-  if (!bar) return;
-  if (announcementText && announcementText.trim()) {
-    bar.textContent = announcementText.trim();
-    bar.style.display = 'block';
-  } else {
-    bar.style.display = 'none';
-  }
-}
-
-async function syncSharedCatalogFromCloud() {
-  try {
-    const res = await fetch(API_BASE_URL + '/api/ebooks');
-    const data = await res.json();
-    if (data.success && data.ebooks) {
-      sharedCatalog.ebooks = data.ebooks;
-    }
-  } catch (e) {
-    console.log('Failed to sync catalog', e);
-  }
-}
+let annText = localStorage.getItem('rm_ann_text') || '';
+let annAnim = localStorage.getItem('rm_ann_anim') || 'slide';
+let annActive = localStorage.getItem('rm_ann_active') === 'true';
 
 function showSection(id) {
-  document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
-  const target = document.getElementById(id);
-  if (target) target.classList.add('active');
-
-  document.querySelectorAll('.nav-link').forEach((a) => {
-    a.classList.toggle('active', a.getAttribute('href') === '#' + id);
-  });
-
-  const navLinks = document.getElementById('navLinks');
-  if (navLinks) navLinks.classList.remove('open');
-
-  if (id === 'ebooks') renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
-  if (id === 'study') renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
-  if (id === 'magazine') renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-  if (id === 'admin' && isAdmin) renderAdminDashboard();
-
-  applyDocStyle(id);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  var sections = document.querySelectorAll('.section');
+  for (var i = 0; i < sections.length; i++) { sections[i].classList.remove('active'); }
+  var target = document.getElementById(id);
+  if (target) { target.classList.add('active'); }
+  
+  var links = document.querySelectorAll('.nav-link');
+  for (var i = 0; i < links.length; i++) {
+    if (links[i].getAttribute('href') === '#' + id) { links[i].classList.add('active'); }
+    else { links[i].classList.remove('active'); }
+  }
+  var nav = document.getElementById('navLinks');
+  if (nav) { nav.classList.remove('open'); }
+  window.scrollTo(0, 0);
 }
 
-function populateCustomizers() {
-  document.querySelectorAll('.doc-customizer').forEach((box) => {
-    if (box.dataset.bound === '1') return;
-    box.dataset.bound = '1';
-    const type = box.dataset.docType;
-
-    const accentInput = box.querySelector('.doc-accent-picker');
-    const textInput = box.querySelector('.doc-text-picker');
-    const bgInput = box.querySelector('.doc-bg-picker');
-    const fontSelect = box.querySelector('.doc-font-select');
-    const sizeSelect = box.querySelector('.doc-size-select');
-    const tplSelect = box.querySelector('.doc-template-select');
-    const dots = box.querySelectorAll('.dot-btn');
-
-    const applyStyle = () => {
-      if (type === 'cv') updateCV();
-      if (type === 'card') updateCard();
-      if (type === 'cover') updateCover();
-      if (type === 'letterhead') updateLetterhead();
+function attachNavListeners() {
+  var toggle = document.getElementById('menuToggle');
+  var links = document.getElementById('navLinks');
+  if (toggle && links) {
+    toggle.onclick = function(e) { e.preventDefault(); links.classList.toggle('open'); };
+  }
+  var navLinks = document.querySelectorAll('.nav-link');
+  for (var i = 0; i < navLinks.length; i++) {
+    navLinks[i].onclick = function(e) {
+      e.preventDefault();
+      var href = this.getAttribute('href');
+      if (href) { showSection(href.replace('#', '')); }
     };
-
-    dots.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        dots.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (accentInput) accentInput.value = btn.dataset.color;
-        applyStyle();
-      });
-    });
-
-    if (accentInput) accentInput.addEventListener('input', applyStyle);
-    if (textInput) textInput.addEventListener('input', applyStyle);
-    if (bgInput) bgInput.addEventListener('input', applyStyle);
-    if (fontSelect) fontSelect.addEventListener('change', applyStyle);
-    if (sizeSelect) sizeSelect.addEventListener('change', applyStyle);
-    if (tplSelect) tplSelect.addEventListener('change', applyStyle);
-
-    applyStyle();
-  });
+  }
 }
 
-function applyDocStyle(type) {
-  if (!type) return;
-  const box = document.querySelector('.doc-customizer[data-doc-type="' + type + '"]');
-  const preview = document.getElementById(type + 'Preview');
-  if (!box || !preview) return;
+function suggestContent() {
+  var role = document.getElementById('cvRole').value;
+  if (!role) { alert('Please enter a job title first.'); return; }
+  var cleanRole = role.toLowerCase();
+  var matched = DEFAULT_PROFILE;
 
-  const accent = box.querySelector('.doc-accent-picker')?.value || '#0f766e';
-  const textColor = box.querySelector('.doc-text-picker')?.value || '#1e293b';
-  const bgColor = box.querySelector('.doc-bg-picker')?.value || '#ffffff';
-  const font = box.querySelector('.doc-font-select')?.value || 'Inter';
-  const size = Number(box.querySelector('.doc-size-select')?.value || 15);
+  for (var i = 0; i < JOB_PROFILES.length; i++) {
+    var p = JOB_PROFILES[i];
+    for (var j = 0; j < p.keywords.length; j++) {
+      if (cleanRole.indexOf(p.keywords[j]) !== -1) { matched = p; break; }
+    }
+  }
 
-  preview.style.setProperty('--doc-accent', accent);
-  preview.style.setProperty('--doc-text-color', textColor);
-  preview.style.setProperty('--doc-font', '"' + font + '", sans-serif');
-  preview.style.setProperty('--doc-font-size', size + 'px');
+  if (document.getElementById('cvSummary')) document.getElementById('cvSummary').value = matched.summary;
+  if (document.getElementById('cvSkills')) document.getElementById('cvSkills').value = matched.skills;
+  
+  var clBody = matched.coverLetter.replace(/\[ROLE\]/g, role).replace(/\[NAME\]/g, document.getElementById('cvName').value || 'Your Name');
+  if (document.getElementById('covBody')) document.getElementById('covBody').value = clBody;
+  if (document.getElementById('covRole')) document.getElementById('covRole').value = role;
 
-  preview.style.fontFamily = '"' + font + '", sans-serif';
-  preview.style.fontSize = size + 'px';
-  preview.style.color = textColor;
-  preview.style.backgroundColor = bgColor;
+  if (typeof updateCV === 'function') updateCV();
+  if (typeof updateCover === 'function') updateCover();
+  alert('Professional content generated!');
+}
 
+function renderAnnouncement() {
+  var bar = document.getElementById('announcementBar');
+  if (!bar) return;
+  
+  if (annActive && annText.trim() !== '') {
+    bar.textContent = annText;
+    bar.style.display = 'block';
+    
+    bar.style.animation = 'none';
+    void bar.offsetWidth; 
+    
+    if (annAnim === 'slide') bar.style.animation = 'slideIn 0.5s ease forwards';
+    else if (annAnim === 'pulse') bar.style.animation = 'pulse 2s infinite';
+    else if (annAnim === 'bounce') bar.style.animation = 'bounce 1s infinite';
+    
+  } else {
+    bar.style.display = 'none';
+    bar.style.animation = 'none';
+  }
+}
+
+function buildFontSizes() {
+  var opts = "";
+  for (var i = 0; i < FONT_SIZES.length; i++) { opts += "<option value='" + FONT_SIZES[i] + "'>" + FONT_SIZES[i] + " pt</option>"; }
+  return opts;
+}
+
+function buildFonts() {
+  var opts = "";
+  for (var i = 0; i < FONT_OPTIONS.length; i++) { opts += "<option value='" + FONT_OPTIONS[i] + "'>" + FONT_OPTIONS[i] + "</option>"; }
+  return opts;
+}
+
+function buildCustomizer(type) {
+  var html = "<div class='doc-customizer' data-doc-type='" + type + "' style='margin-bottom:16px; padding:12px; border:1px solid #334155; border-radius:8px; background:#0f172a;'>";
+  html += "<div style='display:grid; grid-template-columns: 1fr 1fr; gap:10px;'>";
+  html += "<div class='form-group'><label>Font Family</label><select class='doc-font' onchange=\"triggerUpdate('" + type + "')\">" + buildFonts() + "</select></div>";
+  html += "<div class='form-group'><label>Font Size</label><select class='doc-size' onchange=\"triggerUpdate('" + type + "')\">" + buildFontSizes() + "</select></div>";
+  html += "<div class='form-group'><label>Accent Color</label><input type='color' class='doc-accent' value='#0f766e' oninput=\"triggerUpdate('" + type + "')\" style='width:100%; height:38px;'></div>";
+  html += "<div class='form-group'><label>Text Color</label><input type='color' class='doc-text' value='#1e293b' oninput=\"triggerUpdate('" + type + "')\" style='width:100%; height:38px;'></div>";
+  html += "<div class='form-group' style='grid-column: span 2;'><label>Background Color</label><input type='color' class='doc-bg' value='#ffffff' oninput=\"triggerUpdate('" + type + "')\" style='width:100%; height:38px;'></div>";
+  html += "</div></div>";
+  return html;
+}
+
+function triggerUpdate(type) {
   if (type === 'cv') updateCV();
   if (type === 'cover') updateCover();
   if (type === 'card') updateCard();
   if (type === 'letterhead') updateLetterhead();
 }
 
-let cvUploadedPhotoData = '';
-
-function toggleCVPhotoSource() {
-  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
-  const row = document.getElementById('cvUploadRow');
-  if (row) row.style.display = mode === 'upload' ? 'block' : 'none';
-}
-
-function handleCVPhotoUpload(input) {
-  const file = input?.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    cvUploadedPhotoData = String(reader.result || '');
-    updateCV();
+function getStyle(type) {
+  var box = document.querySelector(".doc-customizer[data-doc-type='" + type + "']");
+  if (!box) return { t: '#1e293b', b: '#ffffff', a: '#0f766e', f: 'Arial', s: '12' };
+  return {
+    t: box.querySelector('.doc-text').value,
+    b: box.querySelector('.doc-bg').value,
+    a: box.querySelector('.doc-accent').value,
+    f: box.querySelector('.doc-font').value,
+    s: box.querySelector('.doc-size').value
   };
-  reader.readAsDataURL(file);
-}
-
-function getCVPhotoSrc() {
-  const mode = document.getElementById('cvPhotoMode')?.value || 'none';
-  if (mode === 'upload') return cvUploadedPhotoData || '';
-  if (mode === 'avatar-classic' || mode === 'avatar-modern') {
-    const bg = mode === 'avatar-modern' ? '%230f766e' : '%23334155';
-    return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="' + bg + '"/><circle cx="50" cy="38" r="18" fill="%23ffffff"/><path d="M20 86c4-18 18-26 30-26s26 8 30 26" fill="%23ffffff"/></svg>';
-  }
-  return '';
 }
 
 function buildCVForm() {
-  const container = document.getElementById('cvBuilder');
-  if (!container) return;
-  const cvAmt = getPriceForType('cv');
-  const atsAmt = getPriceForType('ats');
+  var c = document.getElementById('cvBuilder');
+  if (!c) return;
+  var html = "<div class='form-panel'>" + buildCustomizer('cv');
+  html += "<div class='form-group'><label>Full Name</label><input type='text' id='cvName' placeholder='John Doe' oninput='updateCV()' /></div>";
+  html += "<div class='form-group'><label>Job Title</label><div style='display:flex; gap:8px;'><input type='text' id='cvRole' placeholder='Software Engineer' oninput='updateCV()' style='flex:1;' /><button type='button' class='btn outline' onclick='suggestContent()'>✨ Auto-Write</button></div></div>";
+  
+  html += "<div style='display:grid; grid-template-columns: 1fr 1fr; gap:10px;'>";
+  html += "<div class='form-group'><label>Email</label><input type='email' id='cvEmail' placeholder='john@example.com' oninput='updateCV()' /></div>";
+  html += "<div class='form-group'><label>Phone</label><input type='text' id='cvPhone' placeholder='+254 700 000 000' oninput='updateCV()' /></div>";
+  html += "</div>";
 
-  container.innerHTML =
-    "<div class='form-panel'>" +
-      "<div class='form-group'><label>Full Name</label><input type='text' id='cvName' placeholder='e.g. Edwin Kereu' oninput='updateCV()' /></div>" +
-      "<div class='form-group'><label>Job Title / Target Role</label>" +
-        "<div style='display: flex; gap: 8px; align-items: center;'>" +
-          "<input type='text' id='cvRole' placeholder='e.g. Operations & Logistics Specialist' oninput='updateCV()' style='flex: 1;' />" +
-          "<button type='button' class='btn outline' onclick='suggestCVContent()' style='white-space: nowrap; padding: 0 12px; font-size: 13px; height: 42px; margin: 0;'>✨ Auto-Fill</button>" +
-        "</div>" +
-      "</div>" +
-      "<div class='form-group'><label>Phone, Email & Location</label><input type='text' id='cvContact' placeholder='+254 700 000 000 | email@example.com | Nairobi' oninput='updateCV()' /></div>" +
-      "<div class='form-group'><label>CV Template Style</label>" +
-        "<select id='cvTemplate' onchange='updateCV()'>" +
-          "<option value='executive'>Executive Top Photo</option>" +
-          "<option value='sidebar_pro'>Sidebar Pro (Left Sidebar)</option>" +
-          "<option value='accent_banner'>Top Accent Banner</option>" +
-          "<option value='modern_clean'>Modern Clean</option>" +
-          "<option value='classic'>Classic Formal</option>" +
-        "</select>" +
-      "</div>" +
-      "<div class='form-group'><label>Profile Photo</label>" +
-        "<select id='cvPhotoMode' onchange='toggleCVPhotoSource(); updateCV();'>" +
-          "<option value='none'>No Photo</option>" +
-          "<option value='avatar-classic'>Classic Portrait Avatar</option>" +
-          "<option value='avatar-modern'>Modern Executive Avatar</option>" +
-          "<option value='upload'>Upload Custom Photo</option>" +
-        "</select>" +
-        "<div class='photo-upload-row' id='cvUploadRow' style='display:none; margin-top: 10px;'>" +
-          "<input type='file' id='cvPhotoFile' accept='image/*' onchange='handleCVPhotoUpload(this)' />" +
-        "</div>" +
-      "</div>" +
-      "<div class='form-group'><label>Professional Summary</label><textarea id='cvSummary' placeholder='Concise career summary...' oninput='updateCV()' rows='4'></textarea></div>" +
-      "<div class='form-group'><label>Work Experience</label><textarea id='cvExp' placeholder='Role, Organization, Dates, Key achievements...' oninput='updateCV()'></textarea></div>" +
-      "<div class='form-group'><label>Education & Certifications</label><textarea id='cvEdu' placeholder='Institution, Qualification, Year...' oninput='updateCV()'></textarea></div>" +
-      "<div class='form-group'><label>Skills</label><input type='text' id='cvSkills' placeholder='Operations, Reporting, Excel, Customer Care...' oninput='updateCV()' /></div>" +
-      "<div class='form-group'><label>Referees</label><textarea id='cvRefs' placeholder='Name, Title, Organization, Phone/Email...' oninput='updateCV()'></textarea></div>" +
-      "<button type='button' class='btn primary' style='width:100%; margin-bottom: 10px;' onclick=\"requestDownload('cv')\">Download CV PDF (KES " + cvAmt + ")</button>" +
-      "<button type='button' class='btn outline' style='width:100%; border: 2px solid #10b981; color: #10b981;' onclick=\"requestDownload('ats')\">📄 Download ATS Word Doc (KES " + atsAmt + ")</button>" +
-    "</div>" +
-    "<div class='preview-panel'><div class='doc-preview doc-styled-target' id='cvPreview'></div></div>";
+  html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
+  html += "<div class='form-group'><label>Summary</label><textarea id='cvSummary' rows='3' oninput='updateCV()'></textarea></div>";
+  html += "<div class='form-group'><label>Experience</label><textarea id='cvExp' rows='4' oninput='updateCV()'></textarea></div>";
+  html += "<div class='form-group'><label>Education</label><textarea id='cvEdu' rows='2' oninput='updateCV()'></textarea></div>";
+  html += "<div class='form-group'><label>Skills</label><textarea id='cvSkills' rows='2' oninput='updateCV()'></textarea></div>";
+  html += "<div class='form-group'><label>Referees</label><textarea id='cvRefs' rows='3' placeholder='Name, Title, Organization, Phone' oninput='updateCV()'></textarea></div>";
+  
+  html += "<button type='button' class='btn primary' style='width:100%; border:2px solid #10b981; background:transparent; color:#10b981;' onclick=\"requestDownload('cv')\">📄 Download ATS CV (KES " + prices.cv + ")</button>";
+  html += "</div><div class='preview-panel'><div class='doc-preview' id='cvPreview'></div></div>";
+  c.innerHTML = html;
   updateCV();
 }
 
 function updateCV() {
-  const el = document.getElementById('cvPreview');
+  var el = document.getElementById('cvPreview');
   if (!el) return;
+  var st = getStyle('cv');
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:30px;";
+  
+  var name = document.getElementById('cvName').value || 'Your Name';
+  var role = document.getElementById('cvRole').value || 'Role';
+  var email = document.getElementById('cvEmail').value || 'email@example.com';
+  var phone = document.getElementById('cvPhone').value || 'Phone';
+  var tpl = document.getElementById('cvTemplate').value;
+  var contactLine = email + " &nbsp;|&nbsp; " + phone;
+  var html = "";
 
-  const name = document.getElementById('cvName')?.value || 'Your Full Name';
-  const role = document.getElementById('cvRole')?.value || 'Target Position';
-  const contact = document.getElementById('cvContact')?.value || 'Phone • Email • Location';
-  const summary = document.getElementById('cvSummary')?.value || 'Results-focused professional with strong execution, reliability, and clear communication.';
-  const exp = document.getElementById('cvExp')?.value || 'Add your work experience details.';
-  const edu = document.getElementById('cvEdu')?.value || 'Add your education and training details.';
-  const skills = document.getElementById('cvSkills')?.value || 'Add core skills.';
-  const refs = document.getElementById('cvRefs')?.value || 'Available upon request.';
-
-  const tpl = document.getElementById('cvTemplate')?.value || 'executive';
-  const photo = getCVPhotoSrc();
-
-  const box = document.querySelector('.doc-customizer[data-doc-type="cv"]');
-  const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
-  const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
-  const accentColor = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
-
-  el.style.color = textColor;
-  el.style.backgroundColor = bgColor;
-
-  const photoHtml = photo ? "<img src='" + photo + "' alt='Profile' style='width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);' />" : '';
-
-  let refLines = '';
-  const refArr = refs.split('\n');
-  for (let i = 0; i < refArr.length; i++) {
-    if (refArr[i].trim() !== '') {
-      refLines += "<div style='margin-bottom: 4px;'>" + refArr[i].trim() + "</div>";
-    }
-  }
-
-  if (tpl === 'sidebar_pro') {
-    el.innerHTML =
-      "<div style='display: flex; gap: 20px; min-height: 100%;'>" +
-        "<div style='width: 35%; background-color: #f1f5f9; padding: 20px; border-radius: 8px; text-align: center;'>" +
-          (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
-          "<h3 style='margin: 0 0 5px 0; font-size: 20px;'>" + name + "</h3>" +
-          "<div style='font-size: 14px; color: #64748b; margin-bottom: 20px;'>" + role + "</div>" +
-          "<div style='text-align: left; font-size: 13px; margin-bottom: 20px;'>" + contact + "</div>" +
-          "<h4 style='text-align: left; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; color: " + accentColor + ";'>Skills</h4>" +
-          "<p style='text-align: left; font-size: 13px;'>" + skills + "</p>" +
-        "</div>" +
-        "<div style='width: 65%; padding: 10px 0;'>" +
-          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
-          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
-          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
-          "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Referees</h4><div>" + refLines + "</div>" +
-        "</div>" +
-      "</div>";
-  } else if (tpl === 'executive') {
-    el.innerHTML =
-      "<div style='background-color: " + accentColor + "; color: white; padding: 30px; border-radius: 8px; display: flex; align-items: center; gap: 20px; margin-bottom: 30px;'>" +
-        (photoHtml ? "<div>" + photoHtml + "</div>" : "") +
-        "<div>" +
-          "<h2 style='margin: 0; font-size: 28px; font-weight: bold; color: white;'>" + name + "</h2>" +
-          "<div style='font-size: 16px; opacity: 0.9; margin-bottom: 8px; color: white;'>" + role + "</div>" +
-          "<div style='font-size: 13px; opacity: 0.8; color: white;'>" + contact + "</div>" +
-        "</div>" +
-      "</div>" +
-      "<div style='padding: 0 10px;'>" +
-        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
-        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
-        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
-        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
-        "<h4 style='color: " + accentColor + "; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px;'>Referees</h4><div>" + refLines + "</div>" +
-      "</div>";
-  } else if (tpl === 'accent_banner') {
-    el.innerHTML =
-      "<div style='border-top: 10px solid " + accentColor + "; padding-top: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px;'>" +
-        (photoHtml ? "<div>" + photoHtml + "</div>" : "") +
-        "<div>" +
-          "<h1 style='margin: 0; font-size: 32px; color: " + accentColor + ";'>" + name + "</h1>" +
-          "<div style='font-size: 18px; color: #334155; font-weight: 500;'>" + role + "</div>" +
-          "<div style='font-size: 14px; color: #64748b; margin-top: 5px;'>" + contact + "</div>" +
-        "</div>" +
-      "</div>" +
-      "<div>" +
-        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Profile</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
-        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
-        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
-        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
-        "<h4 style='color: " + accentColor + "; margin-bottom: 5px;'>Referees</h4><div>" + refLines + "</div>" +
-      "</div>";
-  } else if (tpl === 'modern_clean') {
-    el.innerHTML =
-      "<div style='text-align: center; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;'>" +
-        (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
-        "<h1 style='margin: 0; font-size: 36px; font-weight: 300; letter-spacing: 1px;'>" + name + "</h1>" +
-        "<div style='font-size: 16px; color: " + accentColor + "; margin: 5px 0 10px 0;'>" + role + "</div>" +
-        "<div style='font-size: 13px; color: #94a3b8;'>" + contact + "</div>" +
-      "</div>" +
-      "<div style='padding: 0 10px;'>" +
-        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Summary</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
-        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Experience</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
-        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Education</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
-        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Skills</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
-        "<h4 style='margin-bottom: 5px; font-size: 14px; text-transform: uppercase; color: " + accentColor + ";'>Referees</h4><div>" + refLines + "</div>" +
-      "</div>";
+  if (tpl === 'executive') {
+    html = "<div style='background:" + st.a + "; color:#fff; padding:20px; margin:-30px -30px 20px -30px;'><h1 style='margin:0; color:#fff;'>" + name + "</h1><h3 style='margin:5px 0; color:#fff;'>" + role + "</h3><p style='margin:0; color:#fff;'>" + contactLine + "</p></div>";
+  } else if (tpl === 'sidebar') {
+    html = "<div style='display:flex; gap:20px;'>";
+    html += "<div style='width:35%; border-right:2px solid " + st.a + "; padding-right:15px;'><h2 style='color:" + st.a + "; margin-top:0;'>" + name + "</h2><p><strong>" + role + "</strong></p><p style='font-size:0.9em;'>" + email + "<br>" + phone + "</p>";
+    html += "<h4 style='color:" + st.a + ";'>Skills</h4><p>" + (document.getElementById('cvSkills').value || 'Skills...') + "</p></div>";
+    html += "<div style='width:65%;'><h4 style='color:" + st.a + "; margin-top:0;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
+    html += "<h4 style='color:" + st.a + ";'>Experience</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvExp').value || 'Experience...') + "</p>";
+    html += "<h4 style='color:" + st.a + ";'>Education</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvEdu').value || 'Education...') + "</p></div></div>";
+    el.innerHTML = html; return;
+  } else if (tpl === 'classic') {
+    html = "<div style='text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:20px;'><h1 style='margin:0; font-family:serif;'>" + name + "</h1><p style='margin:5px 0; font-style:italic;'>" + role + "</p><p style='margin:0; font-size:0.9em;'>" + contactLine + "</p></div>";
   } else {
-    el.innerHTML =
-      "<div style='text-align: center; margin-bottom: 20px;'>" +
-        (photoHtml ? "<div style='margin-bottom: 15px;'>" + photoHtml + "</div>" : "") +
-        "<h1 style='margin: 0; font-size: 28px; font-family: serif;'>" + name + "</h1>" +
-        "<div style='font-size: 16px; font-style: italic; margin: 5px 0; color: " + accentColor + ";'>" + role + "</div>" +
-        "<div style='font-size: 13px;'>" + contact + "</div>" +
-        "<hr style='border: 0; border-top: 2px solid " + accentColor + "; margin: 15px 0;' />" +
-      "</div>" +
-      "<div>" +
-        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>PROFESSIONAL SUMMARY</h4><p style='margin-bottom: 20px;'>" + summary + "</p>" +
-        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>WORK EXPERIENCE</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + exp + "</p>" +
-        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>EDUCATION</h4><p style='white-space:pre-line; margin-bottom: 20px;'>" + edu + "</p>" +
-        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>SKILLS</h4><p style='margin-bottom: 20px;'>" + skills + "</p>" +
-        "<h4 style='margin-bottom: 5px; color: " + accentColor + ";'>REFEREES</h4><div>" + refLines + "</div>" +
-      "</div>";
+    html = "<h1 style='margin:0; color:" + st.a + ";'>" + name + "</h1><h3 style='margin:5px 0;'>" + role + "</h3><p style='color:#666;'>" + contactLine + "</p>";
   }
+  
+html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
+  html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Experience</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvExp').value || 'Experience...') + "</p>";
+  html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Education</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvEdu').value || 'Education...') + "</p>";
+  html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Skills</h4><p>" + (document.getElementById('cvSkills').value || 'Skills...') + "</p>";
+  html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Referees</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvRefs').value || 'Available upon request.') + "</p>";
+  
+  el.innerHTML = html;
 }
 
 function buildCoverForm() {
-  const container = document.getElementById('coverBuilder');
-  if (!container) return;
-  const covAmt = getPriceForType('cover');
-  container.innerHTML =
-    '<div class="builder-container">' +
-      '<div class="form-panel">' +
-        '<div class="form-group"><label>Your Name</label><input type="text" id="covSender" placeholder="Full Name" oninput="updateCover()" /></div>' +
-        '<div class="form-group"><label>Your Contact</label><input type="text" id="covContact" placeholder="Phone • Email • City" oninput="updateCover()" /></div>' +
-        '<div class="form-group"><label>Recipient / Organization</label><input type="text" id="covRecipient" placeholder="Hiring Manager, Company Name" oninput="updateCover()" /></div>' +
-        '<div class="form-group"><label>Position Applied For</label><input type="text" id="covRole" placeholder="Job Title" oninput="updateCover()" /></div>' +
-        '<div class="form-group"><label>Letter Body</label><textarea id="covBody" placeholder="Write your cover letter message..." oninput="updateCover()"></textarea></div>' +
-        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'cover\')">Download Cover Letter PDF (KES ' + covAmt + ')</button>' +
-      '</div>' +
-      '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="coverPreview"></div></div>' +
-    '</div>';
+  var c = document.getElementById('coverBuilder');
+  if (!c) return;
+  var html = "<div class='form-panel'>" + buildCustomizer('cover');
+  html += "<div class='form-group'><label>Name</label><input type='text' id='covSender' oninput='updateCover()' /></div>";
+  html += "<div class='form-group'><label>Contact</label><input type='text' id='covContact' oninput='updateCover()' /></div>";
+  html += "<div class='form-group'><label>Company</label><input type='text' id='covRecipient' oninput='updateCover()' /></div>";
+  html += "<div class='form-group'><label>Job Role</label><input type='text' id='covRole' oninput='updateCover()' /></div>";
+  html += "<div class='form-group'><label>Body</label><textarea id='covBody' rows='8' oninput='updateCover()'></textarea></div>";
+  html += "<button type='button' class='btn primary' style='width:100%; border:2px solid #10b981; background:transparent; color:#10b981;' onclick=\"requestDownload('cover')\">📄 Download ATS Cover Letter (KES " + prices.cover + ")</button>";
+  html += "</div><div class='preview-panel'><div class='doc-preview' id='coverPreview'></div></div>";
+  c.innerHTML = html;
   updateCover();
 }
 
 function updateCover() {
-  const el = document.getElementById('coverPreview');
+  var el = document.getElementById('coverPreview');
   if (!el) return;
-  const sender = document.getElementById('covSender')?.value || 'Your Name';
-  const contact = document.getElementById('covContact')?.value || 'Phone • Email • Location';
-  const recipient = document.getElementById('covRecipient')?.value || 'Hiring Manager';
-  const role = document.getElementById('covRole')?.value || 'the advertised position';
-  const body = document.getElementById('covBody')?.value || 'I am writing to express my strong interest in ' + role + '. My background and practical skills align closely with your team needs.';
-  el.innerHTML =
-    '<div class="doc-header-band"><h3 style="margin:0;">' + sender + '</h3><div style="font-size:0.9em;">' + contact + '</div></div>' +
-    '<p style="margin-bottom:12px;"><strong>To:</strong> ' + recipient + '</p>' +
-    '<p style="margin-bottom:12px;"><strong>Re: Application for ' + role + '</strong></p>' +
-    '<p style="white-space:pre-line;margin-bottom:18px;">' + body + '</p>' +
-    '<p>Sincerely,<br/><strong>' + sender + '</strong></p>';
+  var st = getStyle('cover');
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:30px;";
+  var html = "<div style='background:" + st.a + "; color:#fff; padding:15px; margin-bottom:20px;'><h2 style='margin:0;'>" + (document.getElementById('covSender').value || 'Your Name') + "</h2><p style='margin:0;'>" + (document.getElementById('covContact').value || 'Contact') + "</p></div>";
+  html += "<p><strong>To:</strong> " + (document.getElementById('covRecipient').value || 'Hiring Manager') + "</p>";
+  html += "<p><strong>Re: " + (document.getElementById('covRole').value || 'Application') + "</strong></p>";
+  html += "<p style='white-space:pre-line;'>" + (document.getElementById('covBody').value || 'Cover letter body...') + "</p>";
+  el.innerHTML = html;
 }
 
-let cardUploadedLogoData = '';
-let cardLogoX = 20;
-let cardLogoY = 20;
+var cardLogoX = 20, cardLogoY = 20, cardLogoData = '';
 
 function buildCardForm() {
-  const container = document.getElementById('cardBuilder');
-  if (!container) return;
-  const cardAmt = getPriceForType('card');
-
-  container.innerHTML =
-    "<div class='builder-container'>" +
-      "<div class='form-panel'>" +
-        "<div class='doc-customizer' data-doc-type='card'>" +
-          "<div style='display:flex; gap:10px; margin-bottom:15px;'>" +
-            "<button type='button' class='dot-btn active' data-color='#0f766e' style='background:#0f766e; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button type='button' class='dot-btn' data-color='#2563eb' style='background:#2563eb; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button type='button' class='dot-btn' data-color='#dc2626' style='background:#dc2626; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-            "<button type='button' class='dot-btn' data-color='#9333ea' style='background:#9333ea; width:30px; height:30px; border-radius:50%; border:2px solid #fff;'></button>" +
-          "</div>" +
-          "<div class='form-group'><label>Template</label>" +
-            "<select class='doc-template-select'>" +
-              "<option value='sidebar-left'>Left Accent Bar</option>" +
-              "<option value='header-band'>Header Band</option>" +
-            "</select>" +
-          "</div>" +
-          "<div class='form-group'><label>Font</label>" +
-            "<select class='doc-font-select'>" +
-              "<option value='Inter'>Inter</option>" +
-              "<option value='Lora'>Lora</option>" +
-              "<option value='Playfair Display'>Playfair Display</option>" +
-              "<option value='Roboto'>Roboto</option>" +
-            "</select>" +
-          "</div>" +
-          "<div class='form-group'><label>Size</label>" +
-            "<select class='doc-size-select'>" +
-              "<option value='12'>12 px</option>" +
-              "<option value='15' selected>15 px</option>" +
-              "<option value='18'>18 px</option>" +
-              "<option value='22'>22 px</option>" +
-            "</select>" +
-          "</div>" +
-          "<div class='form-group'><label>Theme Color</label><input type='color' class='doc-accent-picker' value='#0f766e' style='width:100%; height:40px; padding:2px;'></div>" +
-          "<div class='form-group'><label>Text Color</label><input type='color' class='doc-text-picker' value='#1e293b' style='width:100%; height:40px; padding:2px;'></div>" +
-          "<div class='form-group'><label>Card Background Color</label><input type='color' class='doc-bg-picker' value='#ffffff' style='width:100%; height:40px; padding:2px;'></div>" +
-        "</div>" +
-        "<div class='form-group'><label>Logo / Icon</label>" +
-          "<select id='cardLogoMode' onchange='toggleCardLogoSource(); updateCard();'>" +
-            "<option value='none'>No Logo</option>" +
-            "<option value='briefcase'>Briefcase Icon</option>" +
-            "<option value='globe'>Globe Icon</option>" +
-            "<option value='phone'>Phone Icon</option>" +
-            "<option value='email'>Email Icon</option>" +
-            "<option value='star'>Star Icon</option>" +
-            "<option value='upload'>Upload Custom Logo</option>" +
-          "</select>" +
-          "<div id='cardLogoUploadRow' style='display:none; margin-top:10px;'>" +
-            "<input type='file' id='cardLogoFile' accept='image/*' onchange='handleCardLogoUpload(this)' />" +
-          "</div>" +
-        "</div>" +
-        "<div class='form-group'><label>Name or Brand</label><input type='text' id='cardName' placeholder='e.g. Edwin Kereu' oninput='updateCard()' /></div>" +
-        "<div class='form-group'><label>Title / Tagline</label><input type='text' id='cardTitle' placeholder='e.g. Operations & Logistics' oninput='updateCard()' /></div>" +
-        "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' placeholder='+254 700 000 000' oninput='updateCard()' /></div>" +
-        "<div class='form-group'><label>Email / Website</label><input type='text' id='cardEmail' placeholder='name@domain.com' oninput='updateCard()' /></div>" +
-        "<button type='button' class='btn primary' style='width:100%; margin-top:15px;' onclick=\"requestDownload('card')\">Download Business Card PDF (KES " + cardAmt + ")</button>" +
-      "</div>" +
-      "<div class='preview-panel'>" +
-        "<div class='doc-preview business-card-box doc-styled-target' id='cardPreview' style='position: relative; overflow: hidden;'></div>" +
-      "</div>" +
-    "</div>";
-
-  populateCustomizers();
+  var c = document.getElementById('cardBuilder');
+  if (!c) return;
+  var html = "<div class='form-panel'>" + buildCustomizer('card');
+  html += "<div class='form-group'><label>Logo Icon</label><select id='cardLogoMode' onchange='resetLogoPos(); updateCard();'><option value='none'>No Logo</option><option value='star'>⭐ Star</option><option value='briefcase'>💼 Briefcase</option><option value='globe'>🌐 Globe</option><option value='crown'>👑 Crown</option><option value='diamond'>💎 Diamond</option><option value='shield'>🛡️ Shield</option><option value='rocket'>🚀 Rocket</option><option value='upload'>Upload Custom Logo</option></select>";
+  html += "<div id='logoUploadRow' style='display:none; margin-top:10px;'><input type='file' id='cardLogoFile' accept='image/*' onchange='handleLogoUpload(this)' /></div></div>";
+  html += "<div class='form-group'><label>Name</label><input type='text' id='cardName' oninput='updateCard()' /></div>";
+  html += "<div class='form-group'><label>Title</label><input type='text' id='cardTitle' oninput='updateCard()' /></div>";
+  html += "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' oninput='updateCard()' /></div>";
+  html += "<div class='form-group'><label>Email</label><input type='text' id='cardEmail' oninput='updateCard()' /></div>";
+  html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option></select></div>";
+  html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
+  
+  // FIXED: aspect-ratio ensures the preview looks exactly like an 85.6 x 54 mm card
+  html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
+  c.innerHTML = html;
+  
+  document.getElementById('cardLogoMode').onchange = function() {
+    document.getElementById('logoUploadRow').style.display = this.value === 'upload' ? 'block' : 'none';
+    resetLogoPos(); updateCard();
+  };
   updateCard();
 }
+function resetLogoPos() { cardLogoX = 20; cardLogoY = 20; }
 
-function toggleCardLogoSource() {
-  const mode = document.getElementById('cardLogoMode')?.value || 'none';
-  const row = document.getElementById('cardLogoUploadRow');
-  if (row) row.style.display = mode === 'upload' ? 'block' : 'none';
-}
-
-function handleCardLogoUpload(input) {
-  const file = input?.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    cardUploadedLogoData = String(reader.result || '');
-    cardLogoX = 20;
-    cardLogoY = 20;
-    updateCard();
-  };
-  reader.readAsDataURL(file);
-}
-
-function getCardLogoHtml() {
-  const mode = document.getElementById('cardLogoMode')?.value || 'none';
-  const color = document.getElementById('cardPreview')?.style.color || '#1e293b';
-  let innerContent = '';
-
-  if (mode === 'upload' && cardUploadedLogoData) {
-    innerContent = '<img src="' + cardUploadedLogoData + '" style="max-height: 60px; max-width: 150px; object-fit: contain; pointer-events: none;" />';
-  } else {
-    let svg = '';
-    if (mode === 'briefcase') {
-      svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>';
-    } else if (mode === 'globe') {
-      svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>';
-    } else if (mode === 'phone') {
-      svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
-    } else if (mode === 'email') {
-      svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>';
-    } else if (mode === 'star') {
-      svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
-    }
-    if (svg) innerContent = svg;
+function handleLogoUpload(input) {
+  if (input.files && input.files[0]) {
+    var reader = new FileReader();
+    reader.onload = function(e) { cardLogoData = e.target.result; resetLogoPos(); updateCard(); };
+    reader.readAsDataURL(input.files[0]);
   }
-
-  if (innerContent) {
-    return `<div id="drag-logo-wrap" style="position: absolute; left: ${cardLogoX}px; top: ${cardLogoY}px; cursor: grab; z-index: 10; touch-action: none; padding: 5px; background: transparent;">${innerContent}</div>`;
-  }
-  return '';
 }
 
 function updateCard() {
-  const el = document.getElementById('cardPreview');
+  var el = document.getElementById('cardPreview');
   if (!el) return;
-
-  const name = document.getElementById('cardName')?.value || 'Your Name';
-  const title = document.getElementById('cardTitle')?.value || 'Role / Tagline';
-  const phone = document.getElementById('cardPhone')?.value || '+254 700 000 000';
-  const email = document.getElementById('cardEmail')?.value || 'you@example.com';
-
-  const box = document.querySelector('.doc-customizer[data-doc-type="card"]');
-  const accent = box?.querySelector('.doc-accent-picker')?.value || '#0f766e';
-  const textColor = box?.querySelector('.doc-text-picker')?.value || '#1e293b';
-  const bgColor = box?.querySelector('.doc-bg-picker')?.value || '#ffffff';
-  const font = box?.querySelector('.doc-font-select')?.value || 'Inter';
-  const size = box?.querySelector('.doc-size-select')?.value || '15';
-  const tpl = box?.querySelector('.doc-template-select')?.value || 'sidebar-left';
-
-  el.style.backgroundColor = bgColor;
-  el.style.color = textColor;
-  el.style.fontFamily = "'" + font + "', sans-serif";
-  el.style.fontSize = size + "px";
-
-  const logoHtml = getCardLogoHtml();
-
-  if (tpl === 'header-band') {
-    el.innerHTML =
-      logoHtml +
-      "<div style='background-color: " + accent + "; color: white; padding: 15px; border-radius: 8px 8px 0 0;'>" +
-        "<h3 style='margin:0; font-size: 1.4em;'>" + name + "</h3>" +
-        "<div style='font-size: 0.9em; opacity: 0.9;'>" + title + "</div>" +
-      "</div>" +
-      "<div style='padding: 15px;'>" +
-        "<div style='font-size: 0.9em; margin-bottom: 5px;'>" + phone + "</div>" +
-        "<div style='font-size: 0.9em;'>" + email + "</div>" +
-      "</div>";
-  } else {
-    el.innerHTML =
-      logoHtml +
-      "<div style='border-left: 6px solid " + accent + "; padding-left: 20px; height: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; padding-bottom: 20px;'>" +
-        "<h3 style='margin:0; font-size: 1.4em; font-weight: bold;'>" + name + "</h3>" +
-        "<div style='font-size: 0.95em; opacity: 0.8; margin-bottom: 15px;'>" + title + "</div>" +
-        "<div style='font-size: 0.9em; margin-bottom: 5px;'>" + phone + "</div>" +
-        "<div style='font-size: 0.9em;'>" + email + "</div>" +
-      "</div>";
+  var st = getStyle('card');
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:20px; border-radius:10px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54;";
+  
+  var mode = document.getElementById('cardLogoMode').value;
+  var innerContent = '';
+  
+  if (mode === 'upload' && cardLogoData) {
+    innerContent = "<img src='" + cardLogoData + "' style='max-height:40px; max-width:100px; pointer-events:none;'>";
+  } else if (mode !== 'none' && mode !== 'upload') {
+    var icons = { star: '⭐', briefcase: '💼', globe: '🌐', crown: '👑', diamond: '💎', shield: '🛡️', rocket: '🚀' };
+    innerContent = "<div style='font-size:30px; pointer-events:none;'>" + icons[mode] + "</div>";
   }
 
+  var logoHtml = "";
+  if (innerContent) {
+    logoHtml = "<div id='drag-logo' style='position:absolute; left:" + cardLogoX + "px; top:" + cardLogoY + "px; cursor:grab; touch-action:none; z-index:10; padding:5px;'>" + innerContent + "</div>";
+  }
+
+  var tpl = document.getElementById('cardTemplate').value;
+  var html = logoHtml; 
+  
+  if (tpl === 'left-bar') {
+    html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+  } else {
+    html += "<div style='border-top:4px solid " + st.a + "; padding-top:10px; height:100%;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+  }
+  
+  el.innerHTML = html;
   initLogoDrag();
 }
 
 function initLogoDrag() {
-  const logo = document.getElementById('drag-logo-wrap');
-  const container = document.getElementById('cardPreview');
-  if (!logo || !container) return;
-
-  let isDragging = false;
-  let startX, startY;
-
-  logo.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    logo.style.cursor = 'grabbing';
-    startX = e.clientX - cardLogoX;
-    startY = e.clientY - cardLogoY;
-    logo.setPointerCapture(e.pointerId);
-  });
-
-  logo.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    let dx = e.clientX - startX;
-    let dy = e.clientY - startY;
-
-    const containerRect = container.getBoundingClientRect();
-    const logoRect = logo.getBoundingClientRect();
-
-    if (dx < 0) dx = 0;
-    if (dy < 0) dy = 0;
-    if (dx + logoRect.width > containerRect.width) dx = containerRect.width - logoRect.width;
-    if (dy + logoRect.height > containerRect.height) dy = containerRect.height - logoRect.height;
-
-    cardLogoX = dx;
-    cardLogoY = dy;
-    logo.style.left = `${cardLogoX}px`;
-    logo.style.top = `${cardLogoY}px`;
-  });
-
-  logo.addEventListener('pointerup', (e) => {
-    isDragging = false;
-    logo.style.cursor = 'grab';
-    logo.releasePointerCapture(e.pointerId);
-  });
+  var logo = document.getElementById('drag-logo');
+  var box = document.getElementById('cardPreview');
+  if (!logo || !box) return;
+  var dragging = false, sx, sy;
+  logo.onpointerdown = function(e) { dragging = true; sx = e.clientX - cardLogoX; sy = e.clientY - cardLogoY; logo.setPointerCapture(e.pointerId); };
+  logo.onpointermove = function(e) { if (!dragging) return; cardLogoX = e.clientX - sx; cardLogoY = e.clientY - sy; logo.style.left = cardLogoX + 'px'; logo.style.top = cardLogoY + 'px'; };
+  logo.onpointerup = function(e) { dragging = false; logo.releasePointerCapture(e.pointerId); };
 }
 
 function buildLetterheadForm() {
-  const container = document.getElementById('letterheadBuilder');
-  if (!container) return;
-  const lhAmt = getPriceForType('letterhead');
-  container.innerHTML =
-    '<div class="builder-container">' +
-      '<div class="form-panel">' +
-        '<div class="form-group"><label>Organization / Business Name</label><input type="text" id="lhOrg" placeholder="Organization Name" oninput="updateLetterhead()" /></div>' +
-        '<div class="form-group"><label>Address & Contacts</label><input type="text" id="lhInfo" placeholder="P.O. Box • Phone • Email" oninput="updateLetterhead()" /></div>' +
-        '<div class="form-group"><label>Sample Letter Note</label><textarea id="lhBody" placeholder="Optional sample text..." oninput="updateLetterhead()"></textarea></div>' +
-        '<button type="button" class="btn primary" style="width:100%;" onclick="requestDownload(\'letterhead\')">Download Letterhead PDF (KES ' + lhAmt + ')</button>' +
-      '</div>' +
-      '<div class="preview-panel"><div class="doc-preview doc-styled-target" id="letterheadPreview"></div></div>' +
-    '</div>';
+  var c = document.getElementById('letterheadBuilder');
+  if (!c) return;
+  var html = "<div class='form-panel'>" + buildCustomizer('letterhead');
+  
+  // New Official Fields
+  html += "<div class='form-group'><label>Organization Name</label><input type='text' id='lhOrg' placeholder='Company Ltd' oninput='updateLetterhead()' /></div>";
+  html += "<div class='form-group'><label>Postal Address</label><input type='text' id='lhAddress' placeholder='P.O. Box 1234' oninput='updateLetterhead()' /></div>";
+  html += "<div class='form-group'><label>City & Postal Code</label><input type='text' id='lhPostal' placeholder='Nairobi, 00100' oninput='updateLetterhead()' /></div>";
+  html += "<div class='form-group'><label>Phone Number</label><input type='text' id='lhPhone' placeholder='+254 700 000 000' oninput='updateLetterhead()' /></div>";
+  html += "<div class='form-group'><label>Email Address</label><input type='email' id='lhEmail' placeholder='info@company.com' oninput='updateLetterhead()' /></div>";
+  
+  // New Designs
+  html += "<div class='form-group'><label>Letterhead Design</label><select id='lhTemplate' onchange='updateLetterhead()'>";
+  html += "<option value='official-top'>Official Centered</option>";
+  html += "<option value='modern-split'>Modern Split (Left/Right)</option>";
+  html += "<option value='corporate-bar'>Corporate Left Bar</option>";
+  html += "</select></div>";
+  
+  html += "<div class='form-group'><label>Body</label><textarea id='lhBody' rows='4' oninput='updateLetterhead()'></textarea></div>";
+  html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('letterhead')\">Download Letterhead (KES " + prices.letterhead + ")</button>";
+  html += "</div><div class='preview-panel'><div class='doc-preview' id='letterheadPreview'></div></div>";
+  c.innerHTML = html;
   updateLetterhead();
 }
-
 function updateLetterhead() {
-  const el = document.getElementById('letterheadPreview');
+  var el = document.getElementById('letterheadPreview');
   if (!el) return;
-  const org = document.getElementById('lhOrg')?.value || 'Organization Name';
-  const info = document.getElementById('lhInfo')?.value || 'Address • Phone • Email';
-  const body = document.getElementById('lhBody')?.value || 'Official correspondence header ready for printing or digital memos.';
-  el.innerHTML =
-    '<div class="doc-header-band"><h3 style="margin:0;">' + org + '</h3><div style="font-size:0.88em;">' + info + '</div></div>' +
-    '<p style="white-space:pre-line;">' + body + '</p>';
-}
+  var st = getStyle('letterhead');
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:40px;";
+  
+  var org = document.getElementById('lhOrg').value || 'Organization Name';
+  var address = document.getElementById('lhAddress').value || 'P.O. Box';
+  var postal = document.getElementById('lhPostal').value || 'City, Code';
+  var phone = document.getElementById('lhPhone').value || 'Phone';
+  var email = document.getElementById('lhEmail').value || 'Email';
+  var tpl = document.getElementById('lhTemplate').value;
+  var body = document.getElementById('lhBody').value || 'Official correspondence body...';
 
-function getCatalogItems(category) {
-  return Array.isArray(sharedCatalog[category]) ? sharedCatalog[category] : [];
-}
-
-function renderCatalogGrid(category, gridId, searchQuery = '') {
-  const grid = document.getElementById(gridId);
-  if (!grid) return;
-  const q = String(searchQuery || '').trim().toLowerCase();
-  const items = getCatalogItems(category).filter((item) => {
-    if (!q) return true;
-    return String(item.title || '').toLowerCase().includes(q) ||
-      String(item.tag || '').toLowerCase().includes(q) ||
-      String(item.description || '').toLowerCase().includes(q);
-  });
-  if (!items.length) {
-    grid.innerHTML = '<div class="ebook-card"><p>No matching items available yet in this section.</p></div>';
-    return;
-  }
-
-  grid.innerHTML = items.map((item) => {
-    const price = (item.price !== undefined && item.price !== null && item.price !== '')
-      ? Math.max(0, Number(item.price))
-      : getPriceForType(category);
-    const hasPdf = item.file_name ? ' • PDF Ready' : '';
-    return '<div class="ebook-card">' +
-      '<div>' +
-        '<h3>' + escapeHtml(item.title || 'Untitled') + '</h3>' +
-        '<p>' + escapeHtml(item.tag || item.category || 'General') + escapeHtml(hasPdf) + '</p>' +
-        (item.description ? '<p style="margin-top:6px;">' + escapeHtml(item.description) + '</p>' : '') +
-      '</div>' +
-      '<div class="ebook-meta">' +
-        '<span>' + (price > 0 ? 'KES ' + price : 'Free') + '</span>' +
-        '<button type="button" class="btn primary" onclick="openCatalogDownload(\'' + category + '\',\'' + item.id + '\',' + price + ',\'' + (item.file_name || '') + '\')">Get PDF</button>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-}
-
-function escapeHtml(str) {
-  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function triggerCatalogFile(fileName) {
-  if (fileName) window.location.href = API_BASE_URL + '/api/download-ebook/' + fileName;
-}
-
-function openPaymentModalFor(type, price) {
-  pendingPrice = Math.max(0, Number(price || 0));
-  if (pendingPrice <= 0) {
-    completeUnlockedDownload(type);
-    return;
-  }
-  const amountEl = document.getElementById('payAmount');
-  if (amountEl) amountEl.textContent = 'Amount: KES ' + pendingPrice;
-  const modal = document.getElementById('paymentModal');
-  if (modal) modal.classList.add('open');
-}
-
-function openCatalogDownload(category, id, price, fileName) {
-  currentDownloadType = category;
-  currentEbookId = category === 'ebooks' ? id : null;
-  currentStudyId = category === 'study' ? id : null;
-  currentMagazineId = category === 'magazine' ? id : null;
-  window.pendingEbookFile = fileName || null;
-
-  const effectivePrice = (price !== undefined && price !== null && price !== '')
-    ? Number(price)
-    : getPriceForType(category);
-  openPaymentModalFor(category, effectivePrice);
-}
-
-function requestDownload(type) {
-  currentDownloadType = type;
-  currentEbookId = null;
-  currentStudyId = null;
-  currentMagazineId = null;
-  window.pendingEbookFile = null;
-  openPaymentModalFor(type, getPriceForType(type));
-}
-
-function closeModal() {
-  const modal = document.getElementById('paymentModal');
-  if (modal) modal.classList.remove('open');
-}
-
-function recordFailedAttempt(code, reason) {
-  failedDownloads += 1;
-  failedLogs.unshift({ code: code || 'N/A', reason: reason || 'Invalid code', time: new Date().toLocaleString() });
-  failedLogs = failedLogs.slice(0, 30);
-}
-
-async function completeUnlockedDownload(type) {
-  if (window.pendingEbookFile) {
-    const fileToGet = window.pendingEbookFile;
-    window.pendingEbookFile = null;
-    triggerCatalogFile(fileToGet);
-    return;
-  }
-  if (type === 'ats') {
-    await downloadATSWordCV();
-    return;
-  }
-  if (typeof generateDocumentPDF === 'function') {
-    await generateDocumentPDF(type || 'cv');
+  var html = "";
+  
+  if (tpl === 'official-top') {
+    html = "<div style='text-align:center; border-bottom:2px solid " + st.a + "; padding-bottom:15px; margin-bottom:30px;'>";
+    html += "<h1 style='color:" + st.a + "; margin:0; font-size:1.8em; text-transform:uppercase; letter-spacing:1px;'>" + org + "</h1>";
+    html += "<p style='margin:8px 0; font-size:0.9em;'>" + address + " | " + postal + "</p>";
+    html += "<p style='margin:0; font-size:0.9em;'>" + phone + " | " + email + "</p></div>";
+  } else if (tpl === 'modern-split') {
+    html = "<div style='display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid " + st.a + "; padding-bottom:15px; margin-bottom:30px;'>";
+    html += "<div><h1 style='color:" + st.a + "; margin:0; font-size:1.6em;'>" + org + "</h1>";
+    html += "<p style='margin:5px 0; font-size:0.9em;'>" + address + "<br>" + postal + "</p></div>";
+    html += "<div style='text-align:right; font-size:0.9em;'><p style='margin:0; font-weight:bold;'>Contact Us</p>";
+    html += "<p style='margin:5px 0;'>" + phone + "<br>" + email + "</p></div></div>";
   } else {
-    alert('Error: generateDocumentPDF function is missing!');
+    html = "<div style='border-left:6px solid " + st.a + "; padding-left:20px; margin-bottom:30px;'>";
+    html += "<h1 style='color:" + st.a + "; margin:0; font-size:1.8em;'>" + org + "</h1>";
+    html += "<p style='margin:5px 0; font-size:0.9em;'>" + address + ", " + postal + "</p>";
+    html += "<p style='margin:0; font-size:0.9em;'>" + phone + " | " + email + "</p></div>";
   }
-}
-
-async function verifyAndDownload() {
-  const input = document.getElementById('mpesaCode');
-  const code = (input?.value || '').trim().toUpperCase();
-  const btn = document.querySelector('button[onclick="verifyAndDownload()"]');
-
-  if (!code) { alert('Please enter an access code.'); return; }
-  if (btn) { btn.disabled = true; btn.innerText = 'Verifying...'; }
-
-  try {
-    const res = await fetch(API_BASE_URL + '/api/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, docType: currentDownloadType || 'Document' })
-    });
-
-    const rawText = await res.text();
-    if (!rawText) throw new Error('Empty response from server.');
-    const data = JSON.parse(rawText);
-
-    if (!data.success) {
-      recordFailedAttempt(code, data.msg || 'Invalid or already used code');
-      if (btn) { btn.disabled = false; btn.innerText = 'Verify & Unlock'; }
-      alert(data.msg || 'Invalid or already used access code.');
-      return;
-    }
-
-    closeModal();
-    if (input) input.value = '';
-    alert('Code Verified! Preparing your download...');
-    await completeUnlockedDownload(currentDownloadType || 'cv');
-  } catch (error) {
-    recordFailedAttempt(code, error.message);
-    if (btn) { btn.disabled = false; btn.innerText = 'Verify & Unlock'; }
-    alert('Real Error: ' + error.message);
-  }
-}
-
-async function generateDocumentPDF(type) {
-  try {
-    const previewId = (type === 'ebooks' || type === 'study' || type === 'magazine') ? 'cvPreview' : type + 'Preview';
-    const target = document.getElementById(previewId) || document.querySelector('.doc-preview');
-
-    if (!target) {
-      alert('Error: Could not find the preview box (' + previewId + ') to generate PDF.');
-      return;
-    }
-    if (!window.html2canvas || !window.jspdf) {
-      alert('Error: PDF libraries (html2canvas or jspdf) are not loaded. Check your HTML file.');
-      return;
-    }
-
-    const canvas = await html2canvas(target, {
-      scale: 1.5,
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff'
-    });
-
-    const imgData = canvas.toDataURL('image/jpeg', 0.85);
-    const { jsPDF } = window.jspdf;
-
-    const pdf = type === 'card'
-      ? new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
-      : new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
-    const pageW = pdf.internal.pageSize.getWidth();
-    const pageH = pdf.internal.pageSize.getHeight();
-    const imgW = pageW - 8;
-    const imgH = Math.min(pageH - 8, (canvas.height * imgW) / canvas.width);
-
-    pdf.addImage(imgData, 'JPEG', 4, 4, imgW, imgH, undefined, 'FAST');
-    pdf.save('ResumeMint-' + type + '.pdf');
-  } catch (error) {
-    alert('PDF Generation Failed: ' + error.message);
-  }
-}
-
-function loginAdmin() {
-  const passInput = document.getElementById('adminPass');
-  const pass = passInput ? passInput.value.trim() : '';
-
-  if (!pass) { alert('Please enter your admin password.'); return; }
-
-  if (pass === adminPassword) {
-    isAdmin = true;
-    const loginBox = document.getElementById('adminLogin');
-    const dash = document.getElementById('adminDashboard');
-    if (loginBox) loginBox.style.display = 'none';
-    if (dash) dash.style.display = 'block';
-    if (passInput) passInput.value = '';
-    renderAdminDashboard();
-  } else {
-    alert('Incorrect password.');
-  }
-}
-
-function updateAdminPasswordSetting() {
-  const nextPass = (document.getElementById('newAdminPass')?.value || '').trim();
-  if (!nextPass) { alert('Enter a new admin password first.'); return; }
-  adminPassword = nextPass;
-  localStorage.setItem('rm_admin_pass', adminPassword);
-  const input = document.getElementById('newAdminPass');
-  if (input) input.value = '';
-  alert('Admin password updated.');
-}
-
-function saveDownloadPricesSetting() {
-  prices = {
-    cv: Math.max(0, Number(document.getElementById('priceCv')?.value ?? DEFAULT_PRICES.cv)),
-    ats: Math.max(0, Number(document.getElementById('priceAts')?.value ?? DEFAULT_PRICES.ats)),
-    cover: Math.max(0, Number(document.getElementById('priceCover')?.value ?? DEFAULT_PRICES.cover)),
-    card: Math.max(0, Number(document.getElementById('priceCard')?.value ?? DEFAULT_PRICES.card)),
-    letterhead: Math.max(0, Number(document.getElementById('priceLetterhead')?.value ?? DEFAULT_PRICES.letterhead)),
-    ebooks: Math.max(0, Number(document.getElementById('priceEbooks')?.value ?? DEFAULT_PRICES.ebooks)),
-    study: Math.max(0, Number(document.getElementById('priceStudy')?.value ?? DEFAULT_PRICES.study)),
-    magazine: Math.max(0, Number(document.getElementById('priceMagazine')?.value ?? DEFAULT_PRICES.magazine))
-  };
-  singleDocPrice = prices.cv;
-  atsDocPrice = prices.ats;
-  ebookBasePrice = prices.ebooks;
-  localStorage.setItem('rm_prices', JSON.stringify(prices));
-
-  buildCVForm();
-  buildCoverForm();
-  buildCardForm();
-  buildLetterheadForm();
-  renderCatalogGrid('ebooks', 'ebooksGrid', document.getElementById('ebooksSearch')?.value || '');
-  renderCatalogGrid('study', 'studyGrid', document.getElementById('studySearch')?.value || '');
-  renderCatalogGrid('magazine', 'magazineGrid', document.getElementById('magazineSearch')?.value || '');
-  loadDrafts();
-  alert('Download prices updated.');
-}
-
-async function generateAccessCode() {
-  try {
-    const res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-    const data = await res.json();
-
-    if (data.success && data.code) {
-      if (Array.isArray(validCodes)) validCodes.push(data.code);
-      if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
-      alert('Generated cross-device code: ' + data.code);
-      return data.code;
-    } else {
-      alert('Error: ' + (data.error || 'Could not generate code.'));
-      return '';
-    }
-  } catch (error) {
-    alert('Network Error: Could not connect to resumemint-api.');
-    return '';
-  }
-}
-
-function saveAnnouncementSetting() {
-  announcementText = (document.getElementById('adminAnnouncement')?.value || '').trim();
-  localStorage.setItem('rm_announcement', announcementText);
-  renderAnnouncement();
-  alert('Announcement updated.');
-}
-
-async function publishCatalogItem() {
-  const cat = document.getElementById('pubCategory')?.value || 'ebooks';
-  const title = (document.getElementById('pubTitle')?.value || '').trim();
-  const rawPrice = document.getElementById('pubPrice')?.value;
-  const price = (rawPrice !== '' && rawPrice !== undefined) ? Math.max(0, Number(rawPrice)) : getPriceForType(cat);
-  const fileInput = document.getElementById('pubFile');
-  const file = fileInput?.files?.[0];
-
-  if (!title) { alert('Enter a title first.'); return; }
-  if (!file) { alert('Please select a PDF file to upload.'); return; }
-
-  const formData = new FormData();
-  formData.append('ebookFile', file);
-  formData.append('title', title);
-  formData.append('category', cat);
-  formData.append('price', price);
-  formData.append('tag', document.getElementById('pubTag')?.value || 'General');
-  formData.append('description', document.getElementById('pubDesc')?.value || '');
-
-  const btn = document.querySelector('button[onclick="publishCatalogItem()"]');
-  if (btn) { btn.innerText = 'Uploading to Cloudflare...'; btn.disabled = true; }
-
-  try {
-    const res = await fetch(API_BASE_URL + '/api/admin/upload-ebook', { method: 'POST', body: formData });
-    const data = await res.json();
-
-    if (data.success) {
-      alert('Successfully uploaded to Cloudflare!');
-      if (fileInput) fileInput.value = '';
-      if (document.getElementById('pubTitle')) document.getElementById('pubTitle').value = '';
-
-      await syncSharedCatalogFromCloud();
-      renderCatalogGrid('ebooks', 'ebooksGrid', '');
-      renderCatalogGrid('study', 'studyGrid', '');
-      renderCatalogGrid('magazine', 'magazineGrid', '');
-    } else {
-      alert('Upload failed: ' + data.msg);
-    }
-  } catch (error) {
-    alert('Network error while uploading eBook.');
-  } finally {
-    if (btn) { btn.innerText = 'Publish Item'; btn.disabled = false; }
-  }
-}
-
-async function renderAdminDashboard() {
-  const dash = document.getElementById('adminDashboard');
-  if (!dash) return;
-
-  dash.innerHTML = '<p>Loading dashboard stats from Cloudflare...</p>';
-
-  let trafficCount = 0;
-  let downloadCount = 0;
-  let activeCodesCount = 0;
-
-  try {
-    const res = await fetch(API_BASE_URL + '/api/admin/stats');
-    const data = await res.json();
-    if (data.success) {
-      trafficCount = data.traffic;
-      downloadCount = data.downloads;
-      activeCodesCount = data.active_codes;
-    }
-  } catch (e) { console.log('Failed to load stats'); }
-
-  dash.innerHTML =
-    '<div class="stats-grid">' +
-      '<div class="stat-card"><span>Site Visits</span><strong>' + trafficCount + '</strong></div>' +
-      '<div class="stat-card"><span>Successful Downloads</span><strong>' + downloadCount + '</strong></div>' +
-      '<div class="stat-card"><span>Unsuccessful Downloads</span><strong>' + failedDownloads + '</strong></div>' +
-      '<div class="stat-card"><span>Active Codes</span><strong>' + activeCodesCount + '</strong></div>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Download Prices (KES)</h3>' +
-      '<div class="form-group"><label>CV PDF Price</label><input type="number" id="priceCv" min="0" value="' + prices.cv + '" /></div>' +
-      '<div class="form-group"><label>ATS Word CV Price</label><input type="number" id="priceAts" min="0" value="' + prices.ats + '" /></div>' +
-      '<div class="form-group"><label>Cover Letter PDF Price</label><input type="number" id="priceCover" min="0" value="' + prices.cover + '" /></div>' +
-      '<div class="form-group"><label>Business Card PDF Price</label><input type="number" id="priceCard" min="0" value="' + prices.card + '" /></div>' +
-      '<div class="form-group"><label>Letterhead PDF Price</label><input type="number" id="priceLetterhead" min="0" value="' + prices.letterhead + '" /></div>' +
-      '<div class="form-group"><label>Default eBooks Price</label><input type="number" id="priceEbooks" min="0" value="' + prices.ebooks + '" /></div>' +
-      '<div class="form-group"><label>Default Study Centre Price</label><input type="number" id="priceStudy" min="0" value="' + prices.study + '" /></div>' +
-      '<div class="form-group"><label>Default Magazine Price</label><input type="number" id="priceMagazine" min="0" value="' + prices.magazine + '" /></div>' +
-      '<button type="button" class="btn primary" onclick="saveDownloadPricesSetting()">Save Download Prices</button>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Cloudflare Access Codes</h3>' +
-      '<button type="button" class="btn primary" onclick="generateAccessCode()" style="margin:10px 0;">Generate Cross-Device Code</button>' +
-      '<p style="word-break:break-all;color:var(--text-muted);">' + (validCodes.join(', ') || 'No active codes generated this session') + '</p>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Change Admin Password</h3>' +
-      '<div class="form-group"><input type="password" id="newAdminPass" placeholder="Enter new admin password..." /></div>' +
-      '<button type="button" class="btn outline" onclick="updateAdminPasswordSetting()">Update Password</button>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Announcement Banner</h3>' +
-      '<div class="form-group"><input type="text" id="adminAnnouncement" value="' + escapeHtml(announcementText) + '" placeholder="Optional announcement message..." /></div>' +
-      '<button type="button" class="btn outline" onclick="saveAnnouncementSetting()">Save Announcement</button>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Upload & Price eBooks, Study Centre & Magazine</h3>' +
-      '<p style="color:var(--success);font-size:0.88rem;margin-bottom:10px;">Status: Cloud Sync Active (Visible to Everyone)</p>' +
-      '<div class="form-group"><label>Category</label><select id="pubCategory"><option value="ebooks">eBooks</option><option value="study">Study Centre</option><option value="magazine">Magazine</option></select></div>' +
-      '<div class="form-group"><label>Audience / Tag</label><input type="text" id="pubTag" placeholder="e.g. Students, Teachers, Job Seekers" /></div>' +
-      '<div class="form-group"><label>Title</label><input type="text" id="pubTitle" placeholder="Enter book, study guide, or magazine title" /></div>' +
-      '<div class="form-group"><label>Summary / Notes (Optional)</label><textarea id="pubDesc" placeholder="Short description for users..."></textarea></div>' +
-      '<div class="form-group"><label>Price (KES, 0 = Free)</label><input type="number" id="pubPrice" value="' + prices.ebooks + '" /></div>' +
-      '<div class="form-group"><label>Attach PDF File</label><input type="file" id="pubFile" accept="application/pdf" /></div>' +
-      '<button type="button" class="btn primary" onclick="publishCatalogItem()">Publish Item</button>' +
-    '</div>' +
-    '<div class="admin-panel-box">' +
-      '<h3>Unsuccessful Download Log</h3>' +
-      (failedLogs.length ? failedLogs.map((f) => '<p style="font-size:0.86rem;color:var(--text-muted);">' + escapeHtml(f.time) + ' — ' + escapeHtml(f.code) + ' (' + escapeHtml(f.reason) + ')</p>').join('') : '<p style="color:var(--text-muted);">No unsuccessful downloads recorded yet.</p>') +
-    '</div>';
-}
-
-function attachNavListeners() {
-  const toggle = document.getElementById('menuToggle');
-  const links = document.getElementById('navLinks');
-  if (toggle && links) {
-    toggle.onclick = (e) => { e.stopPropagation(); links.classList.toggle('open'); };
-  }
-  document.querySelectorAll('.nav-link').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const href = link.getAttribute('href') || '#home';
-      showSection(href.replace('#', ''));
-    });
-  });
-}
-
-async function initApp() {
-  try { attachNavListeners(); } catch (e) { console.log('Menu error', e); }
-
-  try { buildCVForm(); } catch (e) { console.log('CV error', e); }
-  try { buildCoverForm(); } catch (e) { console.log('Cover error', e); }
-  try { buildCardForm(); } catch (e) { console.log('Card error', e); }
-  try { buildLetterheadForm(); } catch (e) { console.log('Letterhead error', e); }
-
-  try { renderAnnouncement(); } catch (e) {}
-  try { populateCustomizers(); } catch (e) {}
-
-  try { await syncSharedCatalogFromCloud(); } catch (_) {}
-  try { renderCatalogGrid('ebooks', 'ebooksGrid'); } catch (e) {}
-  try { renderCatalogGrid('study', 'studyGrid'); } catch (e) {}
-  try { renderCatalogGrid('magazine', 'magazineGrid'); } catch (e) {}
-  try { loadDrafts(); } catch (e) {}
-}
-
-document.addEventListener('DOMContentLoaded', initApp);
-
-document.addEventListener('input', function(e) {
-  if (e.target && e.target.id && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
-    if (e.target.id === 'mpesaCode' || e.target.id === 'adminPass' || e.target.id === 'newAdminPass') return;
-    localStorage.setItem('rm_autosave_' + e.target.id, e.target.value);
-  }
-});
-
-function loadDrafts() {
-  const elements = document.querySelectorAll('input, textarea, select');
-  elements.forEach(el => {
-    if (el.id && el.type !== 'file') {
-      const savedValue = localStorage.getItem('rm_autosave_' + el.id);
-      if (savedValue !== null) {
-        el.value = savedValue;
-      }
-    }
-  });
-
-  if (typeof updateCV === 'function') updateCV();
-  if (typeof updateCover === 'function') updateCover();
-  if (typeof updateCard === 'function') updateCard();
-  if (typeof updateLetterhead === 'function') updateLetterhead();
-}
-
-async function downloadATSWordCV() {
-  if (!window.docx) {
-    alert('Word generator is loading. Please wait.');
-    return;
-  }
-
-  const { Document, Packer, Paragraph, TextRun, AlignmentType, HeadingLevel } = window.docx;
-
-  const name = document.getElementById('cvName')?.value || 'Your Name';
-  const role = document.getElementById('cvRole')?.value || 'Professional';
-  const contact = document.getElementById('cvContact')?.value || '';
-  const summary = document.getElementById('cvSummary')?.value || '';
-  const exp = document.getElementById('cvExp')?.value || '';
-  const edu = document.getElementById('cvEdu')?.value || '';
-  const skills = document.getElementById('cvSkills')?.value || '';
-  const refs = document.getElementById('cvRefs')?.value || '';
-
-  const doc = new Document({
-    sections: [{
-      properties: {},
-      children: [
-        new Paragraph({ text: name.toUpperCase(), heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER }),
-        new Paragraph({ text: role, alignment: AlignmentType.CENTER }),
-        new Paragraph({ text: contact, alignment: AlignmentType.CENTER, spacing: { after: 400 } }),
-
-        new Paragraph({ text: 'PROFESSIONAL SUMMARY', heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: summary, spacing: { after: 200 } }),
-
-        new Paragraph({ text: 'WORK EXPERIENCE', heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: exp, spacing: { after: 200 } }),
-
-        new Paragraph({ text: 'EDUCATION', heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: edu, spacing: { after: 200 } }),
-
-        new Paragraph({ text: 'SKILLS', heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: skills, spacing: { after: 200 } }),
-
-        new Paragraph({ text: 'REFEREES', heading: HeadingLevel.HEADING_2 }),
-        new Paragraph({ text: refs })
-      ]
-    }]
-  });
-
-  const blob = await Packer.toBlob(doc);
-  saveAs(blob, name.replace(/\s+/g, '_') + '_ATS_Resume.docx');
+  
+  html += "<p style='white-space:pre-line; font-size:1em; line-height:1.8;'>" + body + "</p>";
+  el.innerHTML = html;
 }
 
