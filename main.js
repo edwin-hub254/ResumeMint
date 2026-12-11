@@ -24,7 +24,6 @@ let validCodes = [];
 let annText = localStorage.getItem('rm_ann_text') || '';
 let annAnim = localStorage.getItem('rm_ann_anim') || 'slide';
 let annActive = localStorage.getItem('rm_ann_active') === 'true';
-
 function showSection(id) {
   var sections = document.querySelectorAll('.section');
   for (var i = 0; i < sections.length; i++) { sections[i].classList.remove('active'); }
@@ -99,7 +98,6 @@ function renderAnnouncement() {
     bar.style.animation = 'none';
   }
 }
-
 function buildFontSizes() {
   var opts = "";
   for (var i = 0; i < FONT_SIZES.length; i++) { opts += "<option value='" + FONT_SIZES[i] + "'>" + FONT_SIZES[i] + " pt</option>"; }
@@ -142,7 +140,6 @@ function getStyle(type) {
     s: box.querySelector('.doc-size').value
   };
 }
-
 function buildCVForm() {
   var c = document.getElementById('cvBuilder');
   if (!c) return;
@@ -154,8 +151,7 @@ function buildCVForm() {
   html += "<div class='form-group'><label>Email</label><input type='email' id='cvEmail' placeholder='john@example.com' oninput='updateCV()' /></div>";
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cvPhone' placeholder='+254 700 000 000' oninput='updateCV()' /></div>";
   html += "</div>";
-
-  html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
+html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
   
   // Photo Option
   html += "<div class='form-group'><label>Profile Photo</label><select id='cvPhotoMode' onchange='updateCV()'><option value='none'>No Photo</option><option value='include'>Include Professional Photo</option></select></div>";
@@ -243,7 +239,6 @@ function updateCover() {
   html += "<p style='white-space:pre-line;'>" + (document.getElementById('covBody').value || 'Cover letter body...') + "</p>";
   el.innerHTML = html;
 }
-
 var cardLogoX = 20, cardLogoY = 20, cardLogoData = '';
 
 function buildCardForm() {
@@ -313,7 +308,6 @@ function updateCard() {
   el.innerHTML = html;
   initLogoDrag();
 }
-
 function initLogoDrag() {
   var logo = document.getElementById('drag-logo');
   var box = document.getElementById('cardPreview');
@@ -378,7 +372,6 @@ function updateLetterhead() {
   html += "<p style='white-space:pre-line; font-size:1em; line-height:1.8;'>" + body + "</p>";
   el.innerHTML = html;
 }
-
 function requestDownload(type) {
   currentDownloadType = type;
   pendingPrice = prices[type] || 50;
@@ -403,7 +396,6 @@ async function verifyAndDownload() {
     completeDownload(currentDownloadType);
   } catch (e) { alert('Network error'); }
 }
-
 async function completeDownload(type) {
   if (type === 'cv' || type === 'cover') { await downloadATS(type); }
   else { await generatePDF(type); }
@@ -492,7 +484,6 @@ function renderAdminDashboard() {
   
   document.getElementById('adminDashboard').innerHTML = html;
 }
-
 async function genCode() {
   try {
     var res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST' });
