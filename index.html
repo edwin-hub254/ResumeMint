@@ -7,10 +7,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Raleway:wght@400;600;700&family=Oswald:wght@400;600;700&family=PT+Serif:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Nunito:wght@400;600;700&family=Ubuntu:wght@400;500;700&family=Rubik:wght@400;500;700&family=Work+Sans:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  
+  <!-- PDF Generation Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  
+  <!-- NEW: ATS Word Document Generation Scripts -->
+  <script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 </head>
 <body>
   <nav class="navbar">
@@ -27,189 +31,85 @@
       <a href="#ebooks" class="nav-link">eBooks</a>
       <a href="#study" class="nav-link">Study Centre</a>
       <a href="#magazine" class="nav-link">Magazine</a>
-      <a href="#billing" class="nav-link">Billing</a>
+      <!-- Billing Link Removed -->
       <a href="#admin" class="nav-link admin-link" title="Admin Panel" aria-label="Admin Panel">🔒</a>
     </div>
     <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu"><i class="fas fa-bars"></i></button>
   </nav>
-
   <main id="app">
-    <section id="home" class="section active">
-      <div class="hero">
-        <div class="hero-content">
-          <h1>Create <span>Modern</span> Interview-Ready Documents in Seconds</h1>
-          <p>CVs • Cover Letters • Business Cards • Letterheads • eBooks • Study Centre • Magazine</p>
-          <div class="hero-btns">
-            <button type="button" class="btn primary" onclick="showSection('cv')">Start Building CV</button>
-            <button type="button" class="btn outline" onclick="showSection('ebooks')">Browse eBooks</button>
-            <button type="button" class="btn outline" onclick="showSection('study')">Study Centre</button>
-            <button type="button" class="btn outline" onclick="showSection('magazine')">Magazine</button>
-            <button type="button" class="btn outline" onclick="showSection('billing')">Billing & Rates</button>
-          </div>
-        </div>
-        <div class="hero-graphic">
-          <div class="floating-card card1"><i class="fas fa-file-invoice"></i></div>
-          <div class="floating-card card2"><i class="fas fa-id-card"></i></div>
-          <div class="floating-card card3"><i class="fas fa-envelope-open-text"></i></div>
+  <section id="home" class="section active">
+    <div class="hero">
+      <div class="hero-content">
+        <h1>Create <span>Modern</span> Interview-Ready Documents in Seconds</h1>
+        <p>CVs • Cover Letters • Business Cards • Letterheads • eBooks • Study Centre • Magazine</p>
+        <div class="hero-btns">
+          <button type="button" class="btn primary" onclick="showSection('cv')">Start Building CV</button>
+          <button type="button" class="btn outline" onclick="showSection('ebooks')">Browse eBooks</button>
+          <button type="button" class="btn outline" onclick="showSection('study')">Study Centre</button>
         </div>
       </div>
-      <div class="features">
-        <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, photo dropdown options & referees</p></div>
-        <div class="feature-card"><i class="fas fa-paperclip"></i><h3>Email-Friendly PDFs</h3><p>Compressed output sized cleanly for job applications and email attachments</p></div>
-        <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter code to download</p></div>
+      <div class="hero-graphic">
+        <div class="floating-card card1"><i class="fas fa-file-invoice"></i></div>
+        <div class="floating-card card2"><i class="fas fa-id-card"></i></div>
+        <div class="floating-card card3"><i class="fas fa-envelope-open-text"></i></div>
       </div>
-    </section>
+    </div>
+    <div class="features">
+      <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, photo dropdown options & referees</p></div>
+      <div class="feature-card"><i class="fas fa-file-word"></i><h3>ATS-Friendly Word Docs</h3><p>Download clean, machine-readable formats that pass Applicant Tracking Systems.</p></div>
+      <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter code to download</p></div>
+    </div>
+  </section>
 
-    <section id="cv" class="section">
-      <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2><p>Modern interview-ready layouts with photo dropdown, referees, color dot, font & size (1–50)</p></div>
-      <div class="doc-customizer" data-doc-type="cv">
-        <div class="color-dot-strip" role="group" aria-label="CV theme color dots">
-          <button type="button" class="dot-btn" data-color="#111827" style="background:#111827" title="Charcoal"></button>
-          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a" title="Executive Navy"></button>
-          <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c" title="Crimson"></button>
-          <button type="button" class="dot-btn" data-color="#db2777" style="background:#db2777" title="Rose"></button>
-          <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9" title="Purple"></button>
-          <button type="button" class="dot-btn" data-color="#3730a3" style="background:#3730a3" title="Indigo"></button>
-          <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8" title="Royal Blue"></button>
-          <button type="button" class="dot-btn" data-color="#0284c7" style="background:#0284c7" title="Sky Blue"></button>
-          <button type="button" class="dot-btn" data-color="#0891b2" style="background:#0891b2" title="Cyan"></button>
-          <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e" title="Teal"></button>
-          <button type="button" class="dot-btn" data-color="#047857" style="background:#047857" title="Emerald"></button>
-          <button type="button" class="dot-btn" data-color="#ea580c" style="background:#ea580c" title="Orange"></button>
-          <button type="button" class="dot-btn" data-color="#475569" style="background:#475569" title="Slate"></button>
-        </div>
-        <div class="customizer-controls">
-          <div class="custom-field">
-            <label for="cvTemplate">Template</label>
-            <select id="cvTemplate" class="doc-template-select">
-              <option value="sidebar-pro">Sidebar Pro (Left Sidebar)</option>
-              <option value="top-photo-exec">Executive Top Photo</option>
-              <option value="header-band">Top Accent Banner</option>
-              <option value="clean-modern">Modern Clean</option>
-              <option value="classic-serif">Classic Formal</option>
-            </select>
-          </div>
-          <div class="custom-field"><label for="cvFontFamily">Font</label><select id="cvFontFamily" class="doc-font-select"></select></div>
-          <div class="custom-field"><label for="cvFontSize">Size (1–50)</label><select id="cvFontSize" class="doc-size-select"></select></div>
-          <div class="custom-field"><label for="cvAccentColor">Theme Color</label><input type="color" id="cvAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
-          <div class="custom-field"><label for="cvTextColor">Text Color</label><input type="color" id="cvTextColor" class="doc-text-picker" value="#1e293b" /></div>
-        </div>
-      </div>
-      <div class="builder-container" id="cvBuilder"></div>
-    </section>
-    <section id="cover" class="section">
-      <div class="section-header"><h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2><p>Customize layout, color dot, font, size (1–50), and text color</p></div>
-      <div class="doc-customizer" data-doc-type="cover">
-        <div class="color-dot-strip" role="group" aria-label="Cover letter color dots">
-          <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
-          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
-          <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
-          <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
-          <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
-          <button type="button" class="dot-btn" data-color="#111827" style="background:#111827"></button>
-          <button type="button" class="dot-btn" data-color="#ea580c" style="background:#ea580c"></button>
-        </div>
-        <div class="customizer-controls">
-          <div class="custom-field">
-            <label for="coverTemplate">Template</label>
-            <select id="coverTemplate" class="doc-template-select">
-              <option value="header-band">Top Accent Banner</option>
-              <option value="sidebar-left">Left Accent Bar</option>
-              <option value="clean-modern">Modern Clean</option>
-              <option value="classic-serif">Classic Formal</option>
-            </select>
-          </div>
-          <div class="custom-field"><label for="coverFontFamily">Font</label><select id="coverFontFamily" class="doc-font-select"></select></div>
-          <div class="custom-field"><label for="coverFontSize">Size (1–50)</label><select id="coverFontSize" class="doc-size-select"></select></div>
-          <div class="custom-field"><label for="coverAccentColor">Theme Color</label><input type="color" id="coverAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
-          <div class="custom-field"><label for="coverTextColor">Text Color</label><input type="color" id="coverTextColor" class="doc-text-picker" value="#1e293b" /></div>
-        </div>
-      </div>
-      <div id="coverBuilder"></div>
-    </section>
+  <section id="cv" class="section">
+    <div class="section-header">
+      <h2><i class="fas fa-file-alt"></i> CV Builder</h2>
+      <p>Modern interview-ready layouts with photo dropdown, referees, color dot, font & size</p>
+    </div>
+    <!-- The Customizer and Form will be injected here by main.js -->
+    <div id="cvBuilder"></div>
+  </section>
 
-    <section id="card" class="section">
-      <div class="section-header"><h2><i class="fas fa-id-card"></i> Business Card Builder</h2><p>Original business card size — pick a style, color dot, font, size (1–50), and text color</p></div>
-      <div class="doc-customizer" data-doc-type="card">
-        <div class="color-dot-strip" role="group" aria-label="Business card color dots">
-          <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
-          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
-          <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
-          <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
-          <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
-          <button type="button" class="dot-btn" data-color="#111827" style="background:#111827"></button>
-          <button type="button" class="dot-btn" data-color="#ea580c" style="background:#ea580c"></button>
-        </div>
-        <div class="customizer-controls">
-          <div class="custom-field">
-            <label for="cardTemplate">Template</label>
-            <select id="cardTemplate" class="doc-template-select">
-              <option value="sidebar-left">Left Accent Bar</option>
-              <option value="header-band">Color Gradient Card</option>
-              <option value="clean-modern">Clean Bordered</option>
-            </select>
-          </div>
-          <div class="custom-field"><label for="cardFontFamily">Font</label><select id="cardFontFamily" class="doc-font-select"></select></div>
-          <div class="custom-field"><label for="cardFontSize">Size (1–50)</label><select id="cardFontSize" class="doc-size-select"></select></div>
-          <div class="custom-field"><label for="cardAccentColor">Theme Color</label><input type="color" id="cardAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
-          <div class="custom-field"><label for="cardTextColor">Text Color</label><input type="color" id="cardTextColor" class="doc-text-picker" value="#1e293b" /></div>
-        </div>
-      </div>
-      <div id="cardBuilder"></div>
-    </section>
+  <section id="cover" class="section">
+    <div class="section-header">
+      <h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2>
+      <p>Customize layout, color dot, font, size, and text color</p>
+    </div>
+    <div id="coverBuilder"></div>
+  </section>
+  <section id="card" class="section">
+  <div class="section-header">
+    <h2><i class="fas fa-id-card"></i> Business Card Builder</h2>
+    <p>Original business card size — pick a style, color dot, font, size, and text color</p>
+  </div>
+  <div id="cardBuilder"></div>
+</section>
 
-    <section id="letterhead" class="section">
-      <div class="section-header"><h2><i class="fas fa-file-invoice"></i> Letterhead Builder</h2><p>Design a letterhead with color dot, font, size (1–50), and text color</p></div>
-      <div class="doc-customizer" data-doc-type="letterhead">
-        <div class="color-dot-strip" role="group" aria-label="Letterhead color dots">
-          <button type="button" class="dot-btn active" data-color="#0f766e" style="background:#0f766e"></button>
-          <button type="button" class="dot-btn" data-color="#1e3a8a" style="background:#1e3a8a"></button>
-          <button type="button" class="dot-btn" data-color="#1d4ed8" style="background:#1d4ed8"></button>
-          <button type="button" class="dot-btn" data-color="#b91c1c" style="background:#b91c1c"></button>
-          <button type="button" class="dot-btn" data-color="#6d28d9" style="background:#6d28d9"></button>
-          <button type="button" class="dot-btn" data-color="#111827" style="background:#111827"></button>
-          <button type="button" class="dot-btn" data-color="#ea580c" style="background:#ea580c"></button>
-        </div>
-        <div class="customizer-controls">
-          <div class="custom-field">
-            <label for="letterheadTemplate">Template</label>
-            <select id="letterheadTemplate" class="doc-template-select">
-              <option value="header-band">Top Header Banner</option>
-              <option value="sidebar-left">Left Accent Strip</option>
-              <option value="clean-modern">Classic Underline</option>
-            </select>
-          </div>
-          <div class="custom-field"><label for="letterheadFontFamily">Font</label><select id="letterheadFontFamily" class="doc-font-select"></select></div>
-          <div class="custom-field"><label for="letterheadFontSize">Size (1–50)</label><select id="letterheadFontSize" class="doc-size-select"></select></div>
-          <div class="custom-field"><label for="letterheadAccentColor">Theme Color</label><input type="color" id="letterheadAccentColor" class="doc-accent-picker" value="#0f766e" /></div>
-          <div class="custom-field"><label for="letterheadTextColor">Text Color</label><input type="color" id="letterheadTextColor" class="doc-text-picker" value="#1e293b" /></div>
-        </div>
-      </div>
-      <div id="letterheadBuilder"></div>
-    </section>
-    <section id="ebooks" class="section">
-      <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium eBooks</h2><p>Search by title or pay via M-Pesa to unlock instant PDF downloads</p></div>
-      <div class="form-group"><input type="text" id="ebooksSearch" placeholder="Search eBooks by title or tag..." oninput="renderCatalogGrid('ebooks', 'ebooksGrid', this.value)" /></div>
-      <div class="ebooks-grid" id="ebooksGrid"></div>
-    </section>
+<section id="letterhead" class="section">
+  <div class="section-header">
+    <h2><i class="fas fa-file-invoice"></i> Letterhead Builder</h2>
+    <p>Design a letterhead with color dot, font, size, and text color</p>
+  </div>
+  <div id="letterheadBuilder"></div>
+</section>
 
-    <section id="study" class="section">
-      <div class="section-header"><h2><i class="fas fa-graduation-cap"></i> Study Centre</h2><p>Study notes, revision guides, and lesson plans for students and teachers</p></div>
-      <div class="form-group"><input type="text" id="studySearch" placeholder="Search study materials by title or tag..." oninput="renderCatalogGrid('study', 'studyGrid', this.value)" /></div>
-      <div class="ebooks-grid" id="studyGrid"></div>
-    </section>
+<section id="ebooks" class="section">
+  <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium eBooks</h2><p>Search by title or pay via M-Pesa to unlock instant PDF downloads</p></div>
+  <div class="form-group"><input type="text" id="ebooksSearch" placeholder="Search eBooks by title or tag..." oninput="renderCatalogGrid('ebooks', 'ebooksGrid', this.value)" /></div>
+  <div class="ebooks-grid" id="ebooksGrid"></div>
+</section>
 
-    <section id="magazine" class="section">
-      <div class="section-header"><h2><i class="fas fa-newspaper"></i> Magazine</h2><p>Featured articles, career insights, and digital issues</p></div>
-      <div class="form-group"><input type="text" id="magazineSearch" placeholder="Search magazine issues by title or tag..." oninput="renderCatalogGrid('magazine', 'magazineGrid', this.value)" /></div>
-      <div class="ebooks-grid" id="magazineGrid"></div>
-    </section>
+<section id="study" class="section">
+  <div class="section-header"><h2><i class="fas fa-graduation-cap"></i> Study Centre</h2><p>Study notes, revision guides, and lesson plans for students and teachers</p></div>
+  <div class="form-group"><input type="text" id="studySearch" placeholder="Search study materials by title or tag..." oninput="renderCatalogGrid('study', 'studyGrid', this.value)" /></div>
+  <div class="ebooks-grid" id="studyGrid"></div>
+</section>
 
-    <section id="billing" class="section">
-      <div class="section-header"><h2><i class="fas fa-wallet"></i> Billing & Pricing</h2><p>Simple rates, M-Pesa instructions, and access code verification</p></div>
-      <div id="billingArea"></div>
-    </section>
-
+<section id="magazine" class="section">
+  <div class="section-header"><h2><i class="fas fa-newspaper"></i> Magazine</h2><p>Featured articles, career insights, and digital issues</p></div>
+  <div class="form-group"><input type="text" id="magazineSearch" placeholder="Search magazine issues by title or tag..." oninput="renderCatalogGrid('magazine', 'magazineGrid', this.value)" /></div>
+  <div class="ebooks-grid" id="magazineGrid"></div>
+</section>
     <section id="admin" class="section">
       <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2><p>Track traffic, successful vs. unsuccessful downloads, and publish shared books, study materials & magazines</p></div>
       <div id="adminArea">
@@ -224,6 +124,7 @@
     </section>
   </main>
 
+  <!-- Payment Modal -->
   <div class="modal" id="paymentModal">
     <div class="modal-content">
       <span class="close-modal" onclick="closeModal()">&times;</span>
@@ -232,12 +133,13 @@
       <p class="amount" id="payAmount">Amount: KES 50</p>
       <input type="text" id="mpesaCode" placeholder="Enter code" />
       <button type="button" class="btn primary" style="width:100%;" onclick="verifyAndDownload()">Verify & Download</button>
-      <p class="note">Enter a valid access code generated in the Admin Panel to unlock your PDF.</p>
+      <p class="note">Enter a valid access code generated in the Admin Panel to unlock your document.</p>
     </div>
   </div>
 
   <div class="announcement-bar" id="announcementBar" style="display:none;"></div>
   <a href="https://wa.me/254703592418" target="_blank" rel="noopener" class="whatsapp-float" title="Chat on WhatsApp" aria-label="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+  
   <script src="main.js"></script>
 </body>
 </html>
