@@ -109,6 +109,7 @@ function buildFonts() {
   for (var i = 0; i < FONT_OPTIONS.length; i++) { opts += "<option value='" + FONT_OPTIONS[i] + "'>" + FONT_OPTIONS[i] + "</option>"; }
   return opts;
 }
+
 function buildCustomizer(type) {
   var html = "<div class='doc-customizer' data-doc-type='" + type + "' style='margin-bottom:16px; padding:12px; border:1px solid #334155; border-radius:8px; background:#0f172a;'>";
   html += "<div style='display:grid; grid-template-columns: 1fr 1fr; gap:10px;'>";
@@ -207,6 +208,7 @@ function updateCV() {
   
   el.innerHTML = html;
 }
+
 function buildCoverForm() {
   var c = document.getElementById('coverBuilder');
   if (!c) return;
@@ -253,7 +255,8 @@ function buildCardForm() {
   html += "<option value='minimal'>Minimalist Center</option>";
   html += "<option value='boxed'>Boxed Border</option>";
   html += "</select></div>";
-html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
+
+  html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
   
   // FIXED: Added min-height:0 !important to stop CSS from stretching it
   html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
