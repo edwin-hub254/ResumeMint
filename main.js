@@ -89,19 +89,17 @@ function renderAnnouncement() {
   if (annActive && annText.trim() !== '') {
     bar.textContent = annText;
     bar.style.display = 'block';
-    
     bar.style.animation = 'none';
     void bar.offsetWidth; 
-    
     if (annAnim === 'slide') bar.style.animation = 'slideIn 0.5s ease forwards';
     else if (annAnim === 'pulse') bar.style.animation = 'pulse 2s infinite';
     else if (annAnim === 'bounce') bar.style.animation = 'bounce 1s infinite';
-    
   } else {
     bar.style.display = 'none';
     bar.style.animation = 'none';
   }
 }
+
 function buildFontSizes() {
   var opts = "";
   for (var i = 0; i < FONT_SIZES.length; i++) { opts += "<option value='" + FONT_SIZES[i] + "'>" + FONT_SIZES[i] + " pt</option>"; }
@@ -158,6 +156,10 @@ function buildCVForm() {
   html += "</div>";
 
   html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
+  
+  // Photo Option
+  html += "<div class='form-group'><label>Profile Photo</label><select id='cvPhotoMode' onchange='updateCV()'><option value='none'>No Photo</option><option value='include'>Include Professional Photo</option></select></div>";
+
   html += "<div class='form-group'><label>Summary</label><textarea id='cvSummary' rows='3' oninput='updateCV()'></textarea></div>";
   html += "<div class='form-group'><label>Experience</label><textarea id='cvExp' rows='4' oninput='updateCV()'></textarea></div>";
   html += "<div class='form-group'><label>Education</label><textarea id='cvEdu' rows='2' oninput='updateCV()'></textarea></div>";
@@ -181,24 +183,31 @@ function updateCV() {
   var email = document.getElementById('cvEmail').value || 'email@example.com';
   var phone = document.getElementById('cvPhone').value || 'Phone';
   var tpl = document.getElementById('cvTemplate').value;
+  var hasPhoto = document.getElementById('cvPhotoMode').value === 'include';
+  
   var contactLine = email + " &nbsp;|&nbsp; " + phone;
+  
+  // Photo HTML
+  var photoHtml = hasPhoto ? "<div style='width:100px; height:100px; border-radius:50%; background:#ccc; display:flex; align-items:center; justify-content:center; margin:0 auto 15px auto; border:3px solid " + st.a + ";'><span style='font-size:40px;'>👤</span></div>" : "";
+
   var html = "";
 
   if (tpl === 'executive') {
-    html = "<div style='background:" + st.a + "; color:#fff; padding:20px; margin:-30px -30px 20px -30px;'><h1 style='margin:0; color:#fff;'>" + name + "</h1><h3 style='margin:5px 0; color:#fff;'>" + role + "</h3><p style='margin:0; color:#fff;'>" + contactLine + "</p></div>";
+    html = "<div style='background:" + st.a + "; color:#fff; padding:20px; margin:-30px -30px 20px -30px; text-align:center;'>" + photoHtml + "<h1 style='margin:0; color:#fff;'>" + name + "</h1><h3 style='margin:5px 0; color:#fff;'>" + role + "</h3><p style='margin:0; color:#fff;'>" + contactLine + "</p></div>";
   } else if (tpl === 'sidebar') {
     html = "<div style='display:flex; gap:20px;'>";
-    html += "<div style='width:35%; border-right:2px solid " + st.a + "; padding-right:15px;'><h2 style='color:" + st.a + "; margin-top:0;'>" + name + "</h2><p><strong>" + role + "</strong></p><p style='font-size:0.9em;'>" + email + "<br>" + phone + "</p>";
-    html += "<h4 style='color:" + st.a + ";'>Skills</h4><p>" + (document.getElementById('cvSkills').value || 'Skills...') + "</p></div>";
+    html += "<div style='width:35%; border-right:2px solid " + st.a + "; padding-right:15px; text-align:center;'>" + photoHtml + "<h2 style='color:" + st.a + "; margin-top:0;'>" + name + "</h2><p><strong>" + role + "</strong></p><p style='font-size:0.9em;'>" + email + "<br>" + phone + "</p>";
+    html += "<h4 style='color:" + st.a + "; text-align:left;'>Skills</h4><p style='text-align:left;'>" + (document.getElementById('cvSkills').value || 'Skills...') + "</p></div>";
     html += "<div style='width:65%;'><h4 style='color:" + st.a + "; margin-top:0;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
     html += "<h4 style='color:" + st.a + ";'>Experience</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvExp').value || 'Experience...') + "</p>";
     html += "<h4 style='color:" + st.a + ";'>Education</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvEdu').value || 'Education...') + "</p></div></div>";
     el.innerHTML = html; return;
   } else if (tpl === 'classic') {
-    html = "<div style='text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:20px;'><h1 style='margin:0; font-family:serif;'>" + name + "</h1><p style='margin:5px 0; font-style:italic;'>" + role + "</p><p style='margin:0; font-size:0.9em;'>" + contactLine + "</p></div>";
+    html = "<div style='text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:20px;'>" + photoHtml + "<h1 style='margin:0; font-family:serif;'>" + name + "</h1><p style='margin:5px 0; font-style:italic;'>" + role + "</p><p style='margin:0; font-size:0.9em;'>" + contactLine + "</p></div>";
   } else {
-    html = "<h1 style='margin:0; color:" + st.a + ";'>" + name + "</h1><h3 style='margin:5px 0;'>" + role + "</h3><p style='color:#666;'>" + contactLine + "</p>";
+    html = "<div style='text-align:center;'>" + photoHtml + "</div><h1 style='margin:0; color:" + st.a + "; text-align:center;'>" + name + "</h1><h3 style='margin:5px 0; text-align:center;'>" + role + "</h3><p style='color:#666; text-align:center;'>" + contactLine + "</p>";
   }
+  
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Experience</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvExp').value || 'Experience...') + "</p>";
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Education</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvEdu').value || 'Education...') + "</p>";
@@ -250,7 +259,7 @@ function buildCardForm() {
   html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option></select></div>";
   html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
   
-  // FIXED: aspect-ratio ensures the preview looks exactly like an 85.6 x 54 mm card
+  // Realistic Aspect Ratio
   html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
   c.innerHTML = html;
   
@@ -260,6 +269,7 @@ function buildCardForm() {
   };
   updateCard();
 }
+
 function resetLogoPos() { cardLogoX = 20; cardLogoY = 20; }
 
 function handleLogoUpload(input) {
@@ -318,21 +328,12 @@ function buildLetterheadForm() {
   var c = document.getElementById('letterheadBuilder');
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('letterhead');
-  
-  // New Official Fields
   html += "<div class='form-group'><label>Organization Name</label><input type='text' id='lhOrg' placeholder='Company Ltd' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>Postal Address</label><input type='text' id='lhAddress' placeholder='P.O. Box 1234' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>City & Postal Code</label><input type='text' id='lhPostal' placeholder='Nairobi, 00100' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>Phone Number</label><input type='text' id='lhPhone' placeholder='+254 700 000 000' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>Email Address</label><input type='email' id='lhEmail' placeholder='info@company.com' oninput='updateLetterhead()' /></div>";
-  
-  // New Designs
-  html += "<div class='form-group'><label>Letterhead Design</label><select id='lhTemplate' onchange='updateLetterhead()'>";
-  html += "<option value='official-top'>Official Centered</option>";
-  html += "<option value='modern-split'>Modern Split (Left/Right)</option>";
-  html += "<option value='corporate-bar'>Corporate Left Bar</option>";
-  html += "</select></div>";
-  
+  html += "<div class='form-group'><label>Letterhead Design</label><select id='lhTemplate' onchange='updateLetterhead()'><option value='official-top'>Official Centered</option><option value='modern-split'>Modern Split (Left/Right)</option><option value='corporate-bar'>Corporate Left Bar</option></select></div>";
   html += "<div class='form-group'><label>Body</label><textarea id='lhBody' rows='4' oninput='updateLetterhead()'></textarea></div>";
   html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('letterhead')\">Download Letterhead (KES " + prices.letterhead + ")</button>";
   html += "</div><div class='preview-panel'><div class='doc-preview' id='letterheadPreview'></div></div>";
@@ -345,7 +346,8 @@ function updateLetterhead() {
   if (!el) return;
   var st = getStyle('letterhead');
   el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:40px;";
-var org = document.getElementById('lhOrg').value || 'Organization Name';
+  
+  var org = document.getElementById('lhOrg').value || 'Organization Name';
   var address = document.getElementById('lhAddress').value || 'P.O. Box';
   var postal = document.getElementById('lhPostal').value || 'City, Code';
   var phone = document.getElementById('lhPhone').value || 'Phone';
@@ -377,3 +379,183 @@ var org = document.getElementById('lhOrg').value || 'Organization Name';
   el.innerHTML = html;
 }
 
+function requestDownload(type) {
+  currentDownloadType = type;
+  pendingPrice = prices[type] || 50;
+  if (pendingPrice <= 0) { completeDownload(type); return; }
+  document.getElementById('payAmount').textContent = 'Amount: KES ' + pendingPrice;
+  document.getElementById('paymentModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('paymentModal').classList.remove('open'); }
+
+async function verifyAndDownload() {
+  var code = document.getElementById('mpesaCode').value.trim().toUpperCase();
+  if (!code) { alert('Enter code'); return; }
+  try {
+    var res = await fetch(API_BASE_URL + '/api/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, docType: currentDownloadType })
+    });
+    var data = await res.json();
+    if (!data.success) { alert(data.msg || 'Invalid code'); return; }
+    closeModal(); document.getElementById('mpesaCode').value = '';
+    completeDownload(currentDownloadType);
+  } catch (e) { alert('Network error'); }
+}
+
+async function completeDownload(type) {
+  if (type === 'cv' || type === 'cover') { await downloadATS(type); }
+  else { await generatePDF(type); }
+}
+
+async function downloadATS(type) {
+  if (!window.docx) { alert('Word library loading...'); return; }
+  var docx = window.docx;
+  var children = [];
+  
+  if (type === 'cv') {
+    children = [
+      new docx.Paragraph({ text: document.getElementById('cvName').value.toUpperCase(), heading: docx.HeadingLevel.HEADING_1 }),
+      new docx.Paragraph({ text: document.getElementById('cvRole').value }),
+      new docx.Paragraph({ text: document.getElementById('cvEmail').value + " | " + document.getElementById('cvPhone').value }),
+      new docx.Paragraph({ text: "SUMMARY", heading: docx.HeadingLevel.HEADING_2 }),
+      new docx.Paragraph({ text: document.getElementById('cvSummary').value }),
+      new docx.Paragraph({ text: "EXPERIENCE", heading: docx.HeadingLevel.HEADING_2 }),
+      new docx.Paragraph({ text: document.getElementById('cvExp').value }),
+      new docx.Paragraph({ text: "EDUCATION", heading: docx.HeadingLevel.HEADING_2 }),
+      new docx.Paragraph({ text: document.getElementById('cvEdu').value }),
+      new docx.Paragraph({ text: "SKILLS", heading: docx.HeadingLevel.HEADING_2 }),
+      new docx.Paragraph({ text: document.getElementById('cvSkills').value }),
+      new docx.Paragraph({ text: "REFEREES", heading: docx.HeadingLevel.HEADING_2 }),
+      new docx.Paragraph({ text: document.getElementById('cvRefs').value })
+    ];
+  } else {
+    children = [
+      new docx.Paragraph({ text: document.getElementById('covSender').value, heading: docx.HeadingLevel.HEADING_1 }),
+      new docx.Paragraph({ text: document.getElementById('covContact').value }),
+      new docx.Paragraph({ text: "To: " + document.getElementById('covRecipient').value }),
+      new docx.Paragraph({ text: "RE: " + document.getElementById('covRole').value }),
+      new docx.Paragraph({ text: document.getElementById('covBody').value })
+    ];
+  }
+
+  var doc = new docx.Document({ sections: [{ children: children }] });
+  var blob = await docx.Packer.toBlob(doc);
+  saveAs(blob, type + "_Resume.docx");
+}
+
+async function generatePDF(type) {
+  var el = document.getElementById(type + 'Preview');
+  if (!el || !window.html2canvas || !window.jspdf) { alert('PDF loading...'); return; }
+  
+  var isCard = type === 'card';
+  var canvas = await html2canvas(el, { scale: isCard ? 3 : 2 });
+  var img = canvas.toDataURL('image/jpeg', 0.95);
+  
+  var pdf;
+  if (isCard) {
+    pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] });
+  } else {
+    pdf = new window.jspdf.jsPDF(); 
+  }
+  
+  var w = pdf.internal.pageSize.getWidth();
+  var h = (canvas.height * w) / canvas.width;
+  pdf.addImage(img, 'JPEG', 0, 0, w, h);
+  pdf.save(type + "_ResumeMint.pdf");
+}
+
+function loginAdmin() {
+  if (document.getElementById('adminPass').value === adminPassword) {
+    isAdmin = true;
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    renderAdminDashboard();
+  } else { alert('Wrong password'); }
+}
+
+function renderAdminDashboard() {
+  var html = "<div class='admin-panel-box'>";
+  html += "<h3>Access Codes</h3><button class='btn primary' onclick='genCode()' style='margin-bottom:10px;'>Generate Code</button><p>Active: " + validCodes.join(', ') + "</p></div>";
+  
+  html += "<div class='admin-panel-box'><h3>Announcement Banner</h3>";
+  html += "<div class='form-group'><label>Message</label><input type='text' id='admAnnText' value='" + annText + "'></div>";
+  html += "<div class='form-group'><label>Animation</label><select id='admAnnAnim'><option value='slide' " + (annAnim==='slide'?'selected':'') + ">Slide In</option><option value='pulse' " + (annAnim==='pulse'?'selected':'') + ">Pulse</option><option value='bounce' " + (annAnim==='bounce'?'selected':'') + ">Bounce</option></select></div>";
+  
+  html += "<div class='form-group'><label>Status</label>";
+  html += "<div style='display:flex; align-items:center; gap:10px;'>";
+  html += "<input type='checkbox' id='admAnnActive' " + (annActive?'checked':'') + " style='width:20px; height:20px;'>";
+  html += "<span>Enable Banner</span></div></div>";
+  
+  html += "<button class='btn outline' onclick='saveAnnouncement()'>Save Settings</button></div>";
+  
+  document.getElementById('adminDashboard').innerHTML = html;
+}
+
+async function genCode() {
+  try {
+    var res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST' });
+    var data = await res.json();
+    if (data.success) { validCodes.push(data.code); renderAdminDashboard(); alert('Code: ' + data.code); }
+  } catch (e) { alert('Error'); }
+}
+
+function saveAnnouncement() {
+  annText = document.getElementById('admAnnText').value;
+  annAnim = document.getElementById('admAnnAnim').value;
+  annActive = document.getElementById('admAnnActive').checked;
+  
+  localStorage.setItem('rm_ann_text', annText);
+  localStorage.setItem('rm_ann_anim', annAnim);
+  localStorage.setItem('rm_ann_active', annActive);
+  
+  renderAnnouncement();
+  alert('Announcement settings saved!');
+}
+
+// INJECT CSS FOR ANIMATIONS AND ADMIN LOGIN FIX
+var style = document.createElement('style');
+style.innerHTML = `
+  @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  
+  #adminPass {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    border: 1px solid #334155 !important;
+    padding: 12px !important;
+    border-radius: 8px !important;
+    width: 100% !important;
+    margin-bottom: 15px !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+`;
+document.head.appendChild(style);
+
+// AUTOSAVE
+document.addEventListener('input', function(e) {
+  if (e.target.id) { localStorage.setItem('rm_save_' + e.target.id, e.target.value); }
+});
+
+function loadDrafts() {
+  var inputs = document.querySelectorAll('input, textarea');
+  for (var i = 0; i < inputs.length; i++) {
+    var val = localStorage.getItem('rm_save_' + inputs[i].id);
+    if (val && inputs[i].type !== 'file') { inputs[i].value = val; }
+  }
+  updateCV(); updateCover(); updateCard(); updateLetterhead();
+}
+
+function initApp() {
+  try { attachNavListeners(); } catch (e) { console.log(e); }
+  try { buildCVForm(); } catch (e) { console.log(e); }
+  try { buildCoverForm(); } catch (e) { console.log(e); }
+  try { buildCardForm(); } catch (e) { console.log(e); }
+  try { buildLetterheadForm(); } catch (e) { console.log(e); }
+  try { renderAnnouncement(); } catch (e) { console.log(e); }
+  try { loadDrafts(); } catch (e) { console.log(e); }
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
