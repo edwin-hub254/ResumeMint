@@ -109,7 +109,6 @@ function buildFonts() {
   for (var i = 0; i < FONT_OPTIONS.length; i++) { opts += "<option value='" + FONT_OPTIONS[i] + "'>" + FONT_OPTIONS[i] + "</option>"; }
   return opts;
 }
-
 function buildCustomizer(type) {
   var html = "<div class='doc-customizer' data-doc-type='" + type + "' style='margin-bottom:16px; padding:12px; border:1px solid #334155; border-radius:8px; background:#0f172a;'>";
   html += "<div style='display:grid; grid-template-columns: 1fr 1fr; gap:10px;'>";
@@ -151,9 +150,8 @@ function buildCVForm() {
   html += "<div class='form-group'><label>Email</label><input type='email' id='cvEmail' placeholder='john@example.com' oninput='updateCV()' /></div>";
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cvPhone' placeholder='+254 700 000 000' oninput='updateCV()' /></div>";
   html += "</div>";
-html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
-  
-  // Photo Option
+
+  html += "<div class='form-group'><label>CV Design</label><select id='cvTemplate' onchange='updateCV()'><option value='executive'>Executive Top Header</option><option value='sidebar'>Modern Sidebar</option><option value='minimal'>Minimalist Clean</option><option value='classic'>Classic Serif</option></select></div>";
   html += "<div class='form-group'><label>Profile Photo</label><select id='cvPhotoMode' onchange='updateCV()'><option value='none'>No Photo</option><option value='include'>Include Professional Photo</option></select></div>";
 
   html += "<div class='form-group'><label>Summary</label><textarea id='cvSummary' rows='3' oninput='updateCV()'></textarea></div>";
@@ -182,10 +180,7 @@ function updateCV() {
   var hasPhoto = document.getElementById('cvPhotoMode').value === 'include';
   
   var contactLine = email + " &nbsp;|&nbsp; " + phone;
-  
-  // Photo HTML
   var photoHtml = hasPhoto ? "<div style='width:100px; height:100px; border-radius:50%; background:#ccc; display:flex; align-items:center; justify-content:center; margin:0 auto 15px auto; border:3px solid " + st.a + ";'><span style='font-size:40px;'>👤</span></div>" : "";
-
   var html = "";
 
   if (tpl === 'executive') {
@@ -212,7 +207,6 @@ function updateCV() {
   
   el.innerHTML = html;
 }
-
 function buildCoverForm() {
   var c = document.getElementById('coverBuilder');
   if (!c) return;
@@ -251,11 +245,18 @@ function buildCardForm() {
   html += "<div class='form-group'><label>Title</label><input type='text' id='cardTitle' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Email</label><input type='text' id='cardEmail' oninput='updateCard()' /></div>";
-  html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option></select></div>";
-  html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
   
-  // Realistic Aspect Ratio
-  html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
+  // NEW DESIGNS
+  html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'>";
+  html += "<option value='left-bar'>Left Accent Bar</option>";
+  html += "<option value='top-bar'>Top Header Bar</option>";
+  html += "<option value='minimal'>Minimalist Center</option>";
+  html += "<option value='boxed'>Boxed Border</option>";
+  html += "</select></div>";
+html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
+  
+  // FIXED: Added min-height:0 !important to stop CSS from stretching it
+  html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
   c.innerHTML = html;
   
   document.getElementById('cardLogoMode').onchange = function() {
@@ -279,7 +280,9 @@ function updateCard() {
   var el = document.getElementById('cardPreview');
   if (!el) return;
   var st = getStyle('card');
-  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:20px; border-radius:10px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54;";
+  
+  // FIXED: min-height 0 and exact aspect ratio
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:20px; border-radius:10px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important;";
   
   var mode = document.getElementById('cardLogoMode').value;
   var innerContent = '';
@@ -299,10 +302,15 @@ function updateCard() {
   var tpl = document.getElementById('cardTemplate').value;
   var html = logoHtml; 
   
+  // NEW DESIGNS LOGIC
   if (tpl === 'left-bar') {
     html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
-  } else {
+  } else if (tpl === 'top-bar') {
     html += "<div style='border-top:4px solid " + st.a + "; padding-top:10px; height:100%;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+  } else if (tpl === 'minimal') {
+    html += "<div style='text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em; color:" + st.a + ";'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + " | " + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+  } else {
+    html += "<div style='border:2px solid " + st.a + "; padding:15px; border-radius:5px; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
   }
   
   el.innerHTML = html;
@@ -372,6 +380,7 @@ function updateLetterhead() {
   html += "<p style='white-space:pre-line; font-size:1em; line-height:1.8;'>" + body + "</p>";
   el.innerHTML = html;
 }
+
 function requestDownload(type) {
   currentDownloadType = type;
   pendingPrice = prices[type] || 50;
@@ -396,6 +405,7 @@ async function verifyAndDownload() {
     completeDownload(currentDownloadType);
   } catch (e) { alert('Network error'); }
 }
+
 async function completeDownload(type) {
   if (type === 'cv' || type === 'cover') { await downloadATS(type); }
   else { await generatePDF(type); }
@@ -484,6 +494,7 @@ function renderAdminDashboard() {
   
   document.getElementById('adminDashboard').innerHTML = html;
 }
+
 async function genCode() {
   try {
     var res = await fetch(API_BASE_URL + '/api/admin/generate-code', { method: 'POST' });
@@ -505,27 +516,15 @@ function saveAnnouncement() {
   alert('Announcement settings saved!');
 }
 
-// INJECT CSS FOR ANIMATIONS AND ADMIN LOGIN FIX
 var style = document.createElement('style');
 style.innerHTML = `
   @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
   @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  
-  #adminPass {
-    background: #0f172a !important;
-    color: #ffffff !important;
-    border: 1px solid #334155 !important;
-    padding: 12px !important;
-    border-radius: 8px !important;
-    width: 100% !important;
-    margin-bottom: 15px !important;
-    font-family: 'Inter', sans-serif !important;
-  }
+  #adminPass { background: #0f172a !important; color: #ffffff !important; border: 1px solid #334155 !important; padding: 12px !important; border-radius: 8px !important; width: 100% !important; margin-bottom: 15px !important; font-family: 'Inter', sans-serif !important; }
 `;
 document.head.appendChild(style);
 
-// AUTOSAVE
 document.addEventListener('input', function(e) {
   if (e.target.id) { localStorage.setItem('rm_save_' + e.target.id, e.target.value); }
 });
