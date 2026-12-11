@@ -102,7 +102,6 @@ function renderAnnouncement() {
     bar.style.animation = 'none';
   }
 }
-
 function buildFontSizes() {
   var opts = "";
   for (var i = 0; i < FONT_SIZES.length; i++) { opts += "<option value='" + FONT_SIZES[i] + "'>" + FONT_SIZES[i] + " pt</option>"; }
@@ -200,8 +199,7 @@ function updateCV() {
   } else {
     html = "<h1 style='margin:0; color:" + st.a + ";'>" + name + "</h1><h3 style='margin:5px 0;'>" + role + "</h3><p style='color:#666;'>" + contactLine + "</p>";
   }
-  
-html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
+  html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Summary</h4><p>" + (document.getElementById('cvSummary').value || 'Summary...') + "</p>";
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Experience</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvExp').value || 'Experience...') + "</p>";
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Education</h4><p style='white-space:pre-line;'>" + (document.getElementById('cvEdu').value || 'Education...') + "</p>";
   html += "<h4 style='color:" + st.a + "; border-bottom:1px solid #ccc;'>Skills</h4><p>" + (document.getElementById('cvSkills').value || 'Skills...') + "</p>";
@@ -341,13 +339,13 @@ function buildLetterheadForm() {
   c.innerHTML = html;
   updateLetterhead();
 }
+
 function updateLetterhead() {
   var el = document.getElementById('letterheadPreview');
   if (!el) return;
   var st = getStyle('letterhead');
   el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:40px;";
-  
-  var org = document.getElementById('lhOrg').value || 'Organization Name';
+var org = document.getElementById('lhOrg').value || 'Organization Name';
   var address = document.getElementById('lhAddress').value || 'P.O. Box';
   var postal = document.getElementById('lhPostal').value || 'City, Code';
   var phone = document.getElementById('lhPhone').value || 'Phone';
