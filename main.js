@@ -24,6 +24,19 @@ let validCodes = [];
 let annText = localStorage.getItem('rm_ann_text') || '';
 let annAnim = localStorage.getItem('rm_ann_anim') || 'slide';
 let annActive = localStorage.getItem('rm_ann_active') === 'true';
+
+function shareApp() {
+  if (navigator.share) {
+    navigator.share({
+      title: 'ResumeMint',
+      text: 'Create professional CVs, Cover Letters, and Business Cards instantly with ResumeMint!',
+      url: window.location.href,
+    }).catch((error) => console.log('Error sharing', error));
+  } else {
+    navigator.clipboard.writeText(window.location.href);
+    alert('Link copied to clipboard! Share it with your friends.');
+  }
+}
 function showSection(id) {
   var sections = document.querySelectorAll('.section');
   for (var i = 0; i < sections.length; i++) { sections[i].classList.remove('active'); }
@@ -247,56 +260,36 @@ function buildCardForm() {
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('card');
   
-  // UPDATED HD ICON DROPDOWN
   html += "<div class='form-group'><label>Logo Icon</label><select id='cardLogoMode' onchange='resetLogoPos(); updateCard();'>";
-  html += "<option value='none'>No Logo</option>";
-  html += "<optgroup label='Contact'>";
-  html += "<option value='lucide-phone'>Phone</option>";
-  html += "<option value='lucide-mail'>Email</option>";
-  html += "<option value='lucide-globe'>Website / Globe</option>";
-  html += "<option value='lucide-map-pin'>Location</option>";
-  html += "<option value='fa-whatsapp'>WhatsApp</option>";
-  html += "</optgroup>";
-  html += "<optgroup label='Business'>";
-  html += "<option value='lucide-briefcase'>Briefcase</option>";
-  html += "<option value='lucide-handshake'>Handshake</option>";
-  html += "<option value='lucide-trending-up'>Growth</option>";
-  html += "<option value='lucide-shield-check'>Security</option>";
-  html += "<option value='lucide-qr-code'>QR Code</option>";
-  html += "</optgroup>";
-  html += "<optgroup label='Social'>";
-  html += "<option value='fa-linkedin'>LinkedIn</option>";
-  html += "<option value='fa-instagram'>Instagram</option>";
-  html += "<option value='fa-x-twitter'>X (Twitter)</option>";
-  html += "<option value='fa-facebook'>Facebook</option>";
-  html += "</optgroup>";
-  html += "<option value='upload'>Upload Custom Logo</option>";
-  html += "</select>";
-  
+  html += "<option value='none'>No Logo</option><optgroup label='Contact'><option value='lucide-phone'>Phone</option><option value='lucide-mail'>Email</option><option value='lucide-globe'>Globe</option><option value='lucide-map-pin'>Location</option><option value='fa-whatsapp'>WhatsApp</option></optgroup>";
+  html += "<optgroup label='Business'><option value='lucide-briefcase'>Briefcase</option><option value='lucide-handshake'>Handshake</option><option value='lucide-trending-up'>Growth</option><option value='lucide-shield-check'>Security</option><option value='lucide-qr-code'>QR Code</option></optgroup>";
+  html += "<optgroup label='Social'><option value='fa-linkedin'>LinkedIn</option><option value='fa-instagram'>Instagram</option><option value='fa-x-twitter'>X</option><option value='fa-facebook'>Facebook</option></optgroup>";
+  html += "<option value='upload'>Upload Custom Logo</option></select>";
   html += "<div id='logoUploadRow' style='display:none; margin-top:10px;'><input type='file' id='cardLogoFile' accept='image/*' onchange='handleLogoUpload(this)' /></div></div>";
   
-  html += "<div class='form-group'><label>Name</label><input type='text' id='cardName' oninput='updateCard()' /></div>";
+  // ORDER: Name, Title, Company, Tagline, Email, Phone
+  html += "<div class='form-group'><label>Full Name</label><input type='text' id='cardName' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Title</label><input type='text' id='cardTitle' oninput='updateCard()' /></div>";
   
-  // Company with Font Size 1-15
   html += "<div class='form-group'><label>Company / Organization</label>";
-  html += "<div style='display:flex; gap:8px;'>";
-  html += "<input type='text' id='cardCompany' placeholder='e.g. Acme Corp' oninput='updateCard()' style='flex:1;'>";
-  html += "<select id='cardCompanySize' onchange='updateCard()' style='width:80px;'>";
-  for(var i=15; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
+  html += "<div style='display:flex; gap:8px;'><input type='text' id='cardCompany' placeholder='e.g. Acme Corp' oninput='updateCard()' style='flex:1;'><select id='cardCompanySize' onchange='updateCard()' style='width:80px;'>";
+  for(var i=15; i>=1; i--) html += "<option value='"+i+"' "+(i===8?"selected":"")+">"+i+"</option>";
   html += "</select></div></div>";
   
-  // Tagline with Font Size 1-10
+  // TAGLINE with Size and Color
   html += "<div class='form-group'><label>Tagline</label>";
   html += "<div style='display:flex; gap:8px;'>";
   html += "<input type='text' id='cardTagline' placeholder='e.g. Innovating the future' oninput='updateCard()' style='flex:1;'>";
-  html += "<select id='cardTaglineSize' onchange='updateCard()' style='width:80px;'>";
-  for(var i=10; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
-  html += "</select></div></div>";
+  html += "<select id='cardTaglineSize' onchange='updateCard()' style='width:60px;'>";
+  for(var i=10; i>=1; i--) html += "<option value='"+i+"' "+(i===4?"selected":"")+">"+i+"</option>";
+  html += "</select>";
+  html += "<input type='color' id='cardTaglineColor' value='#666666' oninput='updateCard()' style='width:40px; height:40px; padding:2px; cursor:pointer;' title='Tagline Color'>";
+  html += "</div></div>";
   
   html += "<div class='form-group'><label>Email</label><input type='text' id='cardEmail' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option><option value='minimal'>Minimalist Center</option><option value='boxed'>Boxed Border</option></select></div>";
+  
   html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
   
   html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
@@ -324,21 +317,20 @@ function updateCard() {
   if (!el) return;
   var st = getStyle('card');
   
-  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:20px; border-radius:10px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important;";
+  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:24px; border-radius:12px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important; box-shadow: 0 8px 24px rgba(0,0,0,0.15);";
   
   var mode = document.getElementById('cardLogoMode').value;
   var innerContent = '';
   
-  // HD ICON RENDERING
   if (mode === 'upload' && cardLogoData) {
-    innerContent = "<img src='" + cardLogoData + "' style='max-height:40px; max-width:100px; pointer-events:none;'>";
+    innerContent = "<img src='" + cardLogoData + "' style='max-height:40px; max-width:100px; pointer-events:none; object-fit:contain;'>";
   } else if (mode !== 'none' && mode !== 'upload') {
     if (mode.startsWith('lucide-')) {
       var iconName = mode.replace('lucide-', '');
-      innerContent = "<i data-lucide='" + iconName + "' style='width:35px; height:35px; stroke: " + st.a + "; stroke-width: 2; pointer-events:none;'></i>";
+      innerContent = "<i data-lucide='" + iconName + "' style='width:28px; height:28px; stroke: " + st.a + "; stroke-width: 2; pointer-events:none;'></i>";
     } else if (mode.startsWith('fa-')) {
       var faName = mode.replace('fa-', 'fa-');
-      innerContent = "<i class='fa-brands " + faName + "' style='font-size:35px; color: " + st.a + "; pointer-events:none;'></i>";
+      innerContent = "<i class='fa-brands " + faName + "' style='font-size:28px; color: " + st.a + "; pointer-events:none;'></i>";
     }
   }
 
@@ -350,33 +342,48 @@ function updateCard() {
   var tpl = document.getElementById('cardTemplate').value;
   var html = logoHtml; 
   
-  var name = document.getElementById('cardName').value || 'Name';
-  var title = document.getElementById('cardTitle').value || 'Title';
-  var phone = document.getElementById('cardPhone').value || 'Phone';
-  var email = document.getElementById('cardEmail').value || 'Email';
+  var name = document.getElementById('cardName').value || 'Your Name';
+  var title = document.getElementById('cardTitle').value || 'Job Title';
+  var phone = document.getElementById('cardPhone').value || 'Phone Number';
+  var email = document.getElementById('cardEmail').value || 'email@address.com';
   
-  // DYNAMIC FONT SIZES FOR COMPANY & TAGLINE
   var company = document.getElementById('cardCompany').value || '';
-  var companySize = document.getElementById('cardCompanySize').value || '10';
   var tagline = document.getElementById('cardTagline').value || '';
-  var taglineSize = document.getElementById('cardTaglineSize').value || '9';
+  var taglineColor = document.getElementById('cardTaglineColor').value || '#666666';
   
-  var companyStr = company ? "<div style='font-weight:bold; margin-bottom:5px; font-size:" + companySize + "px;'>" + company + "</div>" : "";
-  var taglineStr = tagline ? "<div style='font-style:italic; margin-bottom:5px; font-size:" + taglineSize + "px; opacity:0.8;'>" + tagline + "</div>" : "";
+  // SCALING
+  var companySizeInput = Number(document.getElementById('cardCompanySize').value) || 8;
+  var actualCompanySize = companySizeInput + 11; // Maps 1-15 to 12px-26px
+  
+  var taglineSizeInput = Number(document.getElementById('cardTaglineSize').value) || 4;
+  var actualTaglineSize = taglineSizeInput + 9; // Maps 1-10 to 10px-19px
+
+  // HIERARCHY: Name -> Title -> Company -> Tagline
+  var nameHtml = "<h2 style='margin:0 0 2px 0; font-size:1.5em; font-weight:800; letter-spacing:-0.5px;'>" + name + "</h2>";
+  var titleHtml = "<p style='margin:0 0 6px 0; font-size:1.05em; font-weight:600; color:" + st.a + ";'>" + title + "</p>";
+  var companyHtml = company ? "<div style='font-weight:700; font-size:" + actualCompanySize + "px; margin-bottom:2px;'>" + company + "</div>" : "";
+  var taglineHtml = tagline ? "<div style='font-style:italic; font-size:" + actualTaglineSize + "px; color:" + taglineColor + "; margin-bottom:8px;'>" + tagline + "</div>" : "";
 
   if (tpl === 'left-bar') {
-    html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p>" + taglineStr + "<p style='margin:0; font-size:0.8em;'>" + email + "<br>" + phone + "</p></div>";
+    html += "<div style='border-left:4px solid " + st.a + "; padding-left:16px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" 
+         + nameHtml + titleHtml + companyHtml + taglineHtml 
+         + "<p style='margin:0; font-size:0.85em; opacity:0.8; line-height:1.4;'>" + email + "<br>" + phone + "</p></div>";
   } else if (tpl === 'top-bar') {
-    html += "<div style='border-top:4px solid " + st.a + "; padding-top:10px; height:100%;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p>" + taglineStr + "<p style='margin:0; font-size:0.8em;'>" + email + "<br>" + phone + "</p></div>";
+    html += "<div style='border-top:4px solid " + st.a + "; padding-top:12px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" 
+         + nameHtml + titleHtml + companyHtml + taglineHtml 
+         + "<p style='margin:0; font-size:0.85em; opacity:0.8; line-height:1.4;'>" + email + " | " + phone + "</p></div>";
   } else if (tpl === 'minimal') {
-    html += "<div style='text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em; color:" + st.a + ";'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p>" + taglineStr + "<p style='margin:0; font-size:0.8em;'>" + email + " | " + phone + "</p></div>";
-  } else {
-    html += "<div style='border:2px solid " + st.a + "; padding:15px; border-radius:5px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p>" + taglineStr + "<p style='margin:0; font-size:0.8em;'>" + email + "<br>" + phone + "</p></div>";
+    html += "<div style='text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;'>" 
+         + nameHtml + titleHtml + companyHtml + taglineHtml 
+         + "<p style='margin:0; font-size:0.85em; opacity:0.8;'>" + email + " &nbsp;•&nbsp; " + phone + "</p></div>";
+  } else { // Boxed Border
+    html += "<div style='border:3px solid " + st.a + "; padding:16px; border-radius:8px; height:100%; display:flex; flex-direction:column; justify-content:center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);'>" 
+         + nameHtml + titleHtml + companyHtml + taglineHtml 
+         + "<p style='margin:0; font-size:0.85em; opacity:0.8; line-height:1.4;'>" + email + "<br>" + phone + "</p></div>";
   }
   
   el.innerHTML = html;
   
-  // Render Lucide icons
   if (window.lucide) { lucide.createIcons(); }
   
   initLogoDrag();
@@ -396,15 +403,22 @@ function buildLetterheadForm() {
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('letterhead');
   
-  // Organization Name with Font Size 1-20
   html += "<div class='form-group'><label>Organization Name</label>";
   html += "<div style='display:flex; gap:8px;'>";
   html += "<input type='text' id='lhOrg' placeholder='e.g. Acme Corporation' oninput='updateLetterhead()' style='flex:1;'>";
   html += "<select id='lhOrgSize' onchange='updateLetterhead()' style='width:80px;'>";
-  for(var i=20; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
+  for(var i=20; i>=1; i--) html += "<option value='"+i+"' "+(i===14?"selected":"")+">"+i+"</option>";
   html += "</select></div></div>";
 
-  html += "<div class='form-group'><label>Tagline</label><input type='text' id='lhTagline' placeholder='Company Slogan' oninput='updateLetterhead()' /></div>";
+  // TAGLINE with Size and Color
+  html += "<div class='form-group'><label>Tagline</label>";
+  html += "<div style='display:flex; gap:8px;'>";
+  html += "<input type='text' id='lhTagline' placeholder='Company Slogan' oninput='updateLetterhead()' style='flex:1;'>";
+  html += "<select id='lhTaglineSize' onchange='updateLetterhead()' style='width:60px;'>";
+  for(var i=10; i>=1; i--) html += "<option value='"+i+"' "+(i===5?"selected":"")+">"+i+"</option>";
+  html += "</select>";
+  html += "<input type='color' id='lhTaglineColor' value='#666666' oninput='updateLetterhead()' style='width:40px; height:40px; padding:2px; cursor:pointer;' title='Tagline Color'>";
+  html += "</div></div>";
   
   html += "<div class='form-group'><label>Postal Address</label><input type='text' id='lhAddress' placeholder='P.O. Box 1234' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>City & Postal Code</label><input type='text' id='lhPostal' placeholder='Nairobi, 00100' oninput='updateLetterhead()' /></div>";
@@ -425,9 +439,15 @@ function updateLetterhead() {
   el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:40px;";
   
   var org = document.getElementById('lhOrg').value || 'Organization Name';
-  var orgSize = document.getElementById('lhOrgSize').value || '24';
+  var orgSizeInput = Number(document.getElementById('lhOrgSize').value) || 14;
+  var actualOrgSize = orgSizeInput + 10; // Maps 1-20 to 11px-30px
+  
   var tagline = document.getElementById('lhTagline').value || '';
-  var taglineHtml = tagline ? "<p style='margin:5px 0; font-style:italic; font-size:1.1em; opacity:0.8;'>" + tagline + "</p>" : "";
+  var taglineColor = document.getElementById('lhTaglineColor').value || '#666666';
+  var taglineSizeInput = Number(document.getElementById('lhTaglineSize').value) || 5;
+  var actualTaglineSize = taglineSizeInput + 9; // Maps 1-10 to 10px-19px
+  
+  var taglineHtml = tagline ? "<p style='margin:5px 0; font-style:italic; font-size:" + actualTaglineSize + "px; color:" + taglineColor + ";'>" + tagline + "</p>" : "";
 
   var address = document.getElementById('lhAddress').value || 'P.O. Box';
   var postal = document.getElementById('lhPostal').value || 'City, Code';
@@ -436,7 +456,7 @@ function updateLetterhead() {
   var tpl = document.getElementById('lhTemplate').value;
   var body = document.getElementById('lhBody').value || 'Official correspondence body...';
 
-  var orgStyle = "font-size:" + orgSize + "px; color:" + st.a + "; margin:0;";
+  var orgStyle = "font-size:" + actualOrgSize + "px; color:" + st.a + "; margin:0;";
   var html = "";
   
   if (tpl === 'official-top') {
