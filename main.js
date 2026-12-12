@@ -171,8 +171,13 @@ function updateCV() {
   var el = document.getElementById('cvPreview');
   if (!el) return;
   var st = getStyle('cv');
-  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:30px;";
   
+  el.style.backgroundColor = st.b;
+  el.style.color = st.t;
+  el.style.fontFamily = "'" + st.f + "', sans-serif";
+  el.style.fontSize = st.s + "pt";
+  el.style.padding = "30px";
+
   var name = document.getElementById('cvName').value || 'Your Name';
   var role = document.getElementById('cvRole').value || 'Role';
   var email = document.getElementById('cvEmail').value || 'email@example.com';
@@ -242,34 +247,55 @@ function buildCardForm() {
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('card');
   
-  // 1. Logo
-  html += "<div class='form-group'><label>Logo Icon</label><select id='cardLogoMode' onchange='resetLogoPos(); updateCard();'><option value='none'>No Logo</option><option value='star'>⭐ Star</option><option value='briefcase'>💼 Briefcase</option><option value='globe'>🌐 Globe</option><option value='crown'>👑 Crown</option><option value='diamond'>💎 Diamond</option><option value='shield'>🛡️ Shield</option><option value='rocket'>🚀 Rocket</option><option value='upload'>Upload Custom Logo</option></select>";
+  // UPDATED HD ICON DROPDOWN
+  html += "<div class='form-group'><label>Logo Icon</label><select id='cardLogoMode' onchange='resetLogoPos(); updateCard();'>";
+  html += "<option value='none'>No Logo</option>";
+  html += "<optgroup label='Contact'>";
+  html += "<option value='lucide-phone'>Phone</option>";
+  html += "<option value='lucide-mail'>Email</option>";
+  html += "<option value='lucide-globe'>Website / Globe</option>";
+  html += "<option value='lucide-map-pin'>Location</option>";
+  html += "<option value='fa-whatsapp'>WhatsApp</option>";
+  html += "</optgroup>";
+  html += "<optgroup label='Business'>";
+  html += "<option value='lucide-briefcase'>Briefcase</option>";
+  html += "<option value='lucide-handshake'>Handshake</option>";
+  html += "<option value='lucide-trending-up'>Growth</option>";
+  html += "<option value='lucide-shield-check'>Security</option>";
+  html += "<option value='lucide-qr-code'>QR Code</option>";
+  html += "</optgroup>";
+  html += "<optgroup label='Social'>";
+  html += "<option value='fa-linkedin'>LinkedIn</option>";
+  html += "<option value='fa-instagram'>Instagram</option>";
+  html += "<option value='fa-x-twitter'>X (Twitter)</option>";
+  html += "<option value='fa-facebook'>Facebook</option>";
+  html += "</optgroup>";
+  html += "<option value='upload'>Upload Custom Logo</option>";
+  html += "</select>";
+  
   html += "<div id='logoUploadRow' style='display:none; margin-top:10px;'><input type='file' id='cardLogoFile' accept='image/*' onchange='handleLogoUpload(this)' /></div></div>";
   
-  // 2. Name
   html += "<div class='form-group'><label>Name</label><input type='text' id='cardName' oninput='updateCard()' /></div>";
-  
-  // 3. Title
   html += "<div class='form-group'><label>Title</label><input type='text' id='cardTitle' oninput='updateCard()' /></div>";
   
-  // 4. Company/Organization with font size dropdown (1-10)
+  // Company with Font Size 1-15
   html += "<div class='form-group'><label>Company / Organization</label>";
   html += "<div style='display:flex; gap:8px;'>";
   html += "<input type='text' id='cardCompany' placeholder='e.g. Acme Corp' oninput='updateCard()' style='flex:1;'>";
   html += "<select id='cardCompanySize' onchange='updateCard()' style='width:80px;'>";
+  for(var i=15; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
+  html += "</select></div></div>";
+  
+  // Tagline with Font Size 1-10
+  html += "<div class='form-group'><label>Tagline</label>";
+  html += "<div style='display:flex; gap:8px;'>";
+  html += "<input type='text' id='cardTagline' placeholder='e.g. Innovating the future' oninput='updateCard()' style='flex:1;'>";
+  html += "<select id='cardTaglineSize' onchange='updateCard()' style='width:80px;'>";
   for(var i=10; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
   html += "</select></div></div>";
   
-  // 5. Tagline
-  html += "<div class='form-group'><label>Tagline</label><input type='text' id='cardTagline' placeholder='e.g. Innovating the future' oninput='updateCard()' /></div>";
-  
-  // 6. Email
   html += "<div class='form-group'><label>Email</label><input type='text' id='cardEmail' oninput='updateCard()' /></div>";
-  
-  // 7. Phone
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' oninput='updateCard()' /></div>";
-  
-  // Design & Download
   html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option><option value='minimal'>Minimalist Center</option><option value='boxed'>Boxed Border</option></select></div>";
   html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
   
@@ -303,11 +329,17 @@ function updateCard() {
   var mode = document.getElementById('cardLogoMode').value;
   var innerContent = '';
   
+  // HD ICON RENDERING
   if (mode === 'upload' && cardLogoData) {
     innerContent = "<img src='" + cardLogoData + "' style='max-height:40px; max-width:100px; pointer-events:none;'>";
   } else if (mode !== 'none' && mode !== 'upload') {
-    var icons = { star: '⭐', briefcase: '💼', globe: '🌐', crown: '👑', diamond: '💎', shield: '🛡️', rocket: '🚀' };
-    innerContent = "<div style='font-size:30px; pointer-events:none;'>" + icons[mode] + "</div>";
+    if (mode.startsWith('lucide-')) {
+      var iconName = mode.replace('lucide-', '');
+      innerContent = "<i data-lucide='" + iconName + "' style='width:35px; height:35px; stroke: " + st.a + "; stroke-width: 2; pointer-events:none;'></i>";
+    } else if (mode.startsWith('fa-')) {
+      var faName = mode.replace('fa-', 'fa-');
+      innerContent = "<i class='fa-brands " + faName + "' style='font-size:35px; color: " + st.a + "; pointer-events:none;'></i>";
+    }
   }
 
   var logoHtml = "";
@@ -323,12 +355,14 @@ function updateCard() {
   var phone = document.getElementById('cardPhone').value || 'Phone';
   var email = document.getElementById('cardEmail').value || 'Email';
   
+  // DYNAMIC FONT SIZES FOR COMPANY & TAGLINE
   var company = document.getElementById('cardCompany').value || '';
   var companySize = document.getElementById('cardCompanySize').value || '10';
   var tagline = document.getElementById('cardTagline').value || '';
+  var taglineSize = document.getElementById('cardTaglineSize').value || '9';
   
   var companyStr = company ? "<div style='font-weight:bold; margin-bottom:5px; font-size:" + companySize + "px;'>" + company + "</div>" : "";
-  var taglineStr = tagline ? "<div style='font-style:italic; margin-bottom:5px; font-size:0.9em; opacity:0.8;'>" + tagline + "</div>" : "";
+  var taglineStr = tagline ? "<div style='font-style:italic; margin-bottom:5px; font-size:" + taglineSize + "px; opacity:0.8;'>" + tagline + "</div>" : "";
 
   if (tpl === 'left-bar') {
     html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p>" + taglineStr + "<p style='margin:0; font-size:0.8em;'>" + email + "<br>" + phone + "</p></div>";
@@ -341,6 +375,10 @@ function updateCard() {
   }
   
   el.innerHTML = html;
+  
+  // Render Lucide icons
+  if (window.lucide) { lucide.createIcons(); }
+  
   initLogoDrag();
 }
 function initLogoDrag() {
@@ -358,15 +396,14 @@ function buildLetterheadForm() {
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('letterhead');
   
-  // Organization Name with font size dropdown (1-15)
+  // Organization Name with Font Size 1-20
   html += "<div class='form-group'><label>Organization Name</label>";
   html += "<div style='display:flex; gap:8px;'>";
   html += "<input type='text' id='lhOrg' placeholder='e.g. Acme Corporation' oninput='updateLetterhead()' style='flex:1;'>";
   html += "<select id='lhOrgSize' onchange='updateLetterhead()' style='width:80px;'>";
-  for(var i=15; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
+  for(var i=20; i>=1; i--) html += "<option value='"+i+"'>"+i+"</option>";
   html += "</select></div></div>";
 
-  // Tagline
   html += "<div class='form-group'><label>Tagline</label><input type='text' id='lhTagline' placeholder='Company Slogan' oninput='updateLetterhead()' /></div>";
   
   html += "<div class='form-group'><label>Postal Address</label><input type='text' id='lhAddress' placeholder='P.O. Box 1234' oninput='updateLetterhead()' /></div>";
