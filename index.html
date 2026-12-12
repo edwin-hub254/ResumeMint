@@ -3,20 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>ResumeMint – Professional Documents Instantly</title>
+  <title>ResumeMint – Professional Documents</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Raleway:wght@400;600;700&family=Oswald:wght@400;600;700&family=PT+Serif:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Nunito:wght@400;600;700&family=Ubuntu:wght@400;500;700&family=Rubik:wght@400;500;700&family=Work+Sans:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  
-  <!-- PDF Generation Scripts -->
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  
-  <!-- NEW: ATS Word Document Generation Scripts -->
-  <script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 </head>
 <body>
+  <div id="announcementBar" class="announcement-bar" style="display:none;"></div>
   <nav class="navbar">
     <div class="logo">
       <span class="logo-mark"><i class="fas fa-file-alt"></i></span>
@@ -29,102 +27,61 @@
       <a href="#card" class="nav-link">Business Card</a>
       <a href="#letterhead" class="nav-link">Letterhead</a>
       <a href="#ebooks" class="nav-link">eBooks</a>
-      <a href="#study" class="nav-link">Study Centre</a>
-      <a href="#magazine" class="nav-link">Magazine</a>
-      <!-- Billing Link Removed -->
-      <a href="#admin" class="nav-link admin-link" title="Admin Panel" aria-label="Admin Panel">🔒</a>
+      <a href="#admin" class="nav-link admin-link">🔒</a>
     </div>
-    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu"><i class="fas fa-bars"></i></button>
+    <button type="button" class="menu-toggle" id="menuToggle" onclick="document.getElementById('navLinks').classList.toggle('open')"><i class="fas fa-bars"></i></button>
   </nav>
-  <main id="app">
+<main id="app">
   <section id="home" class="section active">
     <div class="hero">
       <div class="hero-content">
-        <h1>Create <span>Modern</span> Interview-Ready Documents in Seconds</h1>
-        <p>CVs • Cover Letters • Business Cards • Letterheads • eBooks • Study Centre • Magazine</p>
+        <h1>Create <span>Modern</span> Interview-Ready Documents</h1>
+        <p>CVs • Cover Letters • Business Cards • Letterheads • eBooks</p>
         <div class="hero-btns">
           <button type="button" class="btn primary" onclick="showSection('cv')">Start Building CV</button>
-          <button type="button" class="btn outline" onclick="showSection('ebooks')">Browse eBooks</button>
-          <button type="button" class="btn outline" onclick="showSection('study')">Study Centre</button>
+          <button type="button" class="btn outline" onclick="shareApp()"><i class="fas fa-share-alt"></i> Share App</button>
         </div>
       </div>
-      <div class="hero-graphic">
-        <div class="floating-card card1"><i class="fas fa-file-invoice"></i></div>
-        <div class="floating-card card2"><i class="fas fa-id-card"></i></div>
-        <div class="floating-card card3"><i class="fas fa-envelope-open-text"></i></div>
-      </div>
-    </div>
-    <div class="features">
-      <div class="feature-card"><i class="fas fa-briefcase"></i><h3>Interview-Ready CVs</h3><p>Modern sidebars, clean typography, photo dropdown options & referees</p></div>
-      <div class="feature-card"><i class="fas fa-file-word"></i><h3>ATS-Friendly Word Docs</h3><p>Download clean, machine-readable formats that pass Applicant Tracking Systems.</p></div>
-      <div class="feature-card"><i class="fas fa-lock"></i><h3>M-Pesa Unlock</h3><p>Pay via M-Pesa → Enter code to download</p></div>
     </div>
   </section>
 
   <section id="cv" class="section">
-    <div class="section-header">
-      <h2><i class="fas fa-file-alt"></i> CV Builder</h2>
-      <p>Modern interview-ready layouts with photo dropdown, referees, color dot, font & size</p>
-    </div>
-    <!-- The Customizer and Form will be injected here by main.js -->
+    <div class="section-header"><h2><i class="fas fa-file-alt"></i> CV Builder</h2></div>
     <div id="cvBuilder"></div>
   </section>
 
   <section id="cover" class="section">
-    <div class="section-header">
-      <h2><i class="fas fa-envelope-open-text"></i> Cover Letter Builder</h2>
-      <p>Customize layout, color dot, font, size, and text color</p>
-    </div>
+    <div class="section-header"><h2><i class="fas fa-envelope-open-text"></i> Cover Letter</h2></div>
     <div id="coverBuilder"></div>
   </section>
-  <section id="card" class="section">
-  <div class="section-header">
-    <h2><i class="fas fa-id-card"></i> Business Card Builder</h2>
-    <p>Original business card size — pick a style, color dot, font, size, and text color</p>
-  </div>
-  <div id="cardBuilder"></div>
-</section>
+    <section id="card" class="section">
+      <div class="section-header"><h2><i class="fas fa-id-card"></i> Business Card</h2></div>
+      <div id="cardBuilder"></div>
+    </section>
 
-<section id="letterhead" class="section">
-  <div class="section-header">
-    <h2><i class="fas fa-file-invoice"></i> Letterhead Builder</h2>
-    <p>Design a letterhead with color dot, font, size, and text color</p>
-  </div>
-  <div id="letterheadBuilder"></div>
-</section>
+    <section id="letterhead" class="section">
+      <div class="section-header"><h2><i class="fas fa-file-invoice"></i> Letterhead</h2></div>
+      <div id="letterheadBuilder"></div>
+    </section>
 
-<section id="ebooks" class="section">
-  <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium eBooks</h2><p>Search by title or pay via M-Pesa to unlock instant PDF downloads</p></div>
-  <div class="form-group"><input type="text" id="ebooksSearch" placeholder="Search eBooks by title or tag..." oninput="renderCatalogGrid('ebooks', 'ebooksGrid', this.value)" /></div>
-  <div class="ebooks-grid" id="ebooksGrid"></div>
-</section>
+    <section id="ebooks" class="section">
+      <div class="section-header"><h2><i class="fas fa-book-open"></i> Premium Resources</h2></div>
+      <div class="ebooks-grid" id="ebooksGrid"><p>Loading resources...</p></div>
+    </section>
 
-<section id="study" class="section">
-  <div class="section-header"><h2><i class="fas fa-graduation-cap"></i> Study Centre</h2><p>Study notes, revision guides, and lesson plans for students and teachers</p></div>
-  <div class="form-group"><input type="text" id="studySearch" placeholder="Search study materials by title or tag..." oninput="renderCatalogGrid('study', 'studyGrid', this.value)" /></div>
-  <div class="ebooks-grid" id="studyGrid"></div>
-</section>
-
-<section id="magazine" class="section">
-  <div class="section-header"><h2><i class="fas fa-newspaper"></i> Magazine</h2><p>Featured articles, career insights, and digital issues</p></div>
-  <div class="form-group"><input type="text" id="magazineSearch" placeholder="Search magazine issues by title or tag..." oninput="renderCatalogGrid('magazine', 'magazineGrid', this.value)" /></div>
-  <div class="ebooks-grid" id="magazineGrid"></div>
-</section>
     <section id="admin" class="section">
-      <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2><p>Track traffic, successful vs. unsuccessful downloads, and publish shared books, study materials & magazines</p></div>
+      <div class="section-header"><h2><i class="fas fa-user-shield"></i> Admin Panel</h2></div>
       <div id="adminArea">
         <div class="login-box" id="adminLogin">
           <h3>Admin Login</h3>
           <input type="password" id="adminPass" placeholder="Enter admin password" />
           <button type="button" class="btn primary" style="width:100%;" onclick="loginAdmin()">Login</button>
-          <p class="hint">Enter your ResumeMint admin password to continue.</p>
         </div>
         <div id="adminDashboard" style="display:none;"></div>
       </div>
     </section>
   </main>
 
-  <!-- Payment Modal -->
   <div class="modal" id="paymentModal">
     <div class="modal-content">
       <span class="close-modal" onclick="closeModal()">&times;</span>
@@ -133,13 +90,11 @@
       <p class="amount" id="payAmount">Amount: KES 50</p>
       <input type="text" id="mpesaCode" placeholder="Enter code" />
       <button type="button" class="btn primary" style="width:100%;" onclick="verifyAndDownload()">Verify & Download</button>
-      <p class="note">Enter a valid access code generated in the Admin Panel to unlock your document.</p>
     </div>
   </div>
 
-  <div class="announcement-bar" id="announcementBar" style="display:none;"></div>
-  <a href="https://wa.me/254703592418" target="_blank" rel="noopener" class="whatsapp-float" title="Chat on WhatsApp" aria-label="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
-  
+  <a href="#" onclick="shareApp(); return false;" class="share-float" title="Share ResumeMint"><i class="fas fa-share-alt"></i></a>
+  <a href="https://wa.me/254703592418" target="_blank" rel="noopener" class="whatsapp-float" title="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
   <script src="main.js"></script>
 </body>
 </html>
