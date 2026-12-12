@@ -171,8 +171,14 @@ function updateCV() {
   var el = document.getElementById('cvPreview');
   if (!el) return;
   var st = getStyle('cv');
-  el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:30px;";
   
+  // Apply styles instantaneously
+  el.style.backgroundColor = st.b;
+  el.style.color = st.t;
+  el.style.fontFamily = "'" + st.f + "', sans-serif";
+  el.style.fontSize = st.s + "pt";
+  el.style.padding = "30px";
+
   var name = document.getElementById('cvName').value || 'Your Name';
   var role = document.getElementById('cvRole').value || 'Role';
   var email = document.getElementById('cvEmail').value || 'email@example.com';
@@ -243,22 +249,15 @@ function buildCardForm() {
   var html = "<div class='form-panel'>" + buildCustomizer('card');
   html += "<div class='form-group'><label>Logo Icon</label><select id='cardLogoMode' onchange='resetLogoPos(); updateCard();'><option value='none'>No Logo</option><option value='star'>⭐ Star</option><option value='briefcase'>💼 Briefcase</option><option value='globe'>🌐 Globe</option><option value='crown'>👑 Crown</option><option value='diamond'>💎 Diamond</option><option value='shield'>🛡️ Shield</option><option value='rocket'>🚀 Rocket</option><option value='upload'>Upload Custom Logo</option></select>";
   html += "<div id='logoUploadRow' style='display:none; margin-top:10px;'><input type='file' id='cardLogoFile' accept='image/*' onchange='handleLogoUpload(this)' /></div></div>";
+  
+  // Added explicit Company / Organization field
+  html += "<div class='form-group'><label>Company / Organization</label><input type='text' id='cardCompany' placeholder='e.g. Acme Corp' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Name</label><input type='text' id='cardName' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Title</label><input type='text' id='cardTitle' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Phone</label><input type='text' id='cardPhone' oninput='updateCard()' /></div>";
   html += "<div class='form-group'><label>Email</label><input type='text' id='cardEmail' oninput='updateCard()' /></div>";
-  
-  // NEW DESIGNS
-  html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'>";
-  html += "<option value='left-bar'>Left Accent Bar</option>";
-  html += "<option value='top-bar'>Top Header Bar</option>";
-  html += "<option value='minimal'>Minimalist Center</option>";
-  html += "<option value='boxed'>Boxed Border</option>";
-  html += "</select></div>";
-
+  html += "<div class='form-group'><label>Card Design</label><select id='cardTemplate' onchange='updateCard()'><option value='left-bar'>Left Accent Bar</option><option value='top-bar'>Top Header Bar</option><option value='minimal'>Minimalist Center</option><option value='boxed'>Boxed Border</option></select></div>";
   html += "<button type='button' class='btn primary' style='width:100%;' onclick=\"requestDownload('card')\">Download Card (KES " + prices.card + ")</button>";
-  
-  // FIXED: Added min-height:0 !important to stop CSS from stretching it
   html += "</div><div class='preview-panel'><div class='doc-preview' id='cardPreview' style='width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important; margin:0 auto; position:relative; overflow:hidden;'></div></div>";
   c.innerHTML = html;
   
@@ -283,8 +282,6 @@ function updateCard() {
   var el = document.getElementById('cardPreview');
   if (!el) return;
   var st = getStyle('card');
-  
-  // FIXED: min-height 0 and exact aspect ratio
   el.style.cssText = "background:" + st.b + "; color:" + st.t + "; font-family:'" + st.f + "', sans-serif; font-size:" + st.s + "pt; padding:20px; border-radius:10px; position:relative; overflow:hidden; width:100%; max-width:340px; aspect-ratio: 85.6 / 54; min-height: 0 !important;";
   
   var mode = document.getElementById('cardLogoMode').value;
@@ -305,15 +302,22 @@ function updateCard() {
   var tpl = document.getElementById('cardTemplate').value;
   var html = logoHtml; 
   
-  // NEW DESIGNS LOGIC
+  var name = document.getElementById('cardName').value || 'Name';
+  var title = document.getElementById('cardTitle').value || 'Title';
+  var phone = document.getElementById('cardPhone').value || 'Phone';
+  var email = document.getElementById('cardEmail').value || 'Email';
+  var company = document.getElementById('cardCompany').value || '';
+  
+  var companyStr = company ? "<div style='font-weight:bold; margin-bottom:5px;'>" + company + "</div>" : "";
+
   if (tpl === 'left-bar') {
-    html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+    html += "<div style='border-left:4px solid " + st.a + "; padding-left:15px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p><p style='margin:0; font-size:0.8em;'>" + phone + "<br>" + email + "</p></div>";
   } else if (tpl === 'top-bar') {
-    html += "<div style='border-top:4px solid " + st.a + "; padding-top:10px; height:100%;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+    html += "<div style='border-top:4px solid " + st.a + "; padding-top:10px; height:100%;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p><p style='margin:0; font-size:0.8em;'>" + phone + "<br>" + email + "</p></div>";
   } else if (tpl === 'minimal') {
-    html += "<div style='text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em; color:" + st.a + ";'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + " | " + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+    html += "<div style='text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em; color:" + st.a + ";'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p><p style='margin:0; font-size:0.8em;'>" + phone + " | " + email + "</p></div>";
   } else {
-    html += "<div style='border:2px solid " + st.a + "; padding:15px; border-radius:5px; height:100%; display:flex; flex-direction:column; justify-content:center;'><h3 style='margin:0; font-size:1.2em;'>" + (document.getElementById('cardName').value || 'Name') + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + (document.getElementById('cardTitle').value || 'Title') + "</p><p style='margin:0; font-size:0.8em;'>" + (document.getElementById('cardPhone').value || 'Phone') + "<br>" + (document.getElementById('cardEmail').value || 'Email') + "</p></div>";
+    html += "<div style='border:2px solid " + st.a + "; padding:15px; border-radius:5px; height:100%; display:flex; flex-direction:column; justify-content:center;'>" + companyStr + "<h3 style='margin:0; font-size:1.2em;'>" + name + "</h3><p style='margin:3px 0; font-size:0.9em;'>" + title + "</p><p style='margin:0; font-size:0.8em;'>" + phone + "<br>" + email + "</p></div>";
   }
   
   el.innerHTML = html;
@@ -333,7 +337,7 @@ function buildLetterheadForm() {
   var c = document.getElementById('letterheadBuilder');
   if (!c) return;
   var html = "<div class='form-panel'>" + buildCustomizer('letterhead');
-  html += "<div class='form-group'><label>Organization Name</label><input type='text' id='lhOrg' placeholder='Company Ltd' oninput='updateLetterhead()' /></div>";
+  html += "<div class='form-group'><label>Organization / Company Name</label><input type='text' id='lhOrg' placeholder='e.g. Acme Corporation' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>Postal Address</label><input type='text' id='lhAddress' placeholder='P.O. Box 1234' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>City & Postal Code</label><input type='text' id='lhPostal' placeholder='Nairobi, 00100' oninput='updateLetterhead()' /></div>";
   html += "<div class='form-group'><label>Phone Number</label><input type='text' id='lhPhone' placeholder='+254 700 000 000' oninput='updateLetterhead()' /></div>";
@@ -484,15 +488,18 @@ function renderAdminDashboard() {
   var html = "<div class='admin-panel-box'>";
   html += "<h3>Access Codes</h3><button class='btn primary' onclick='genCode()' style='margin-bottom:10px;'>Generate Code</button><p>Active: " + validCodes.join(', ') + "</p></div>";
   
+  // ADDED PRICE INPUTS BACK
+  html += "<div class='admin-panel-box'><h3>Update Prices (KES)</h3>";
+  html += "<div class='form-group'><label>CV (ATS)</label><input type='number' id='pCv' value='" + prices.cv + "'></div>";
+  html += "<div class='form-group'><label>Cover Letter (ATS)</label><input type='number' id='pCover' value='" + prices.cover + "'></div>";
+  html += "<div class='form-group'><label>Business Card</label><input type='number' id='pCard' value='" + prices.card + "'></div>";
+  html += "<div class='form-group'><label>Letterhead</label><input type='number' id='pLh' value='" + prices.letterhead + "'></div>";
+  html += "<button class='btn outline' onclick='savePrices()'>Save Prices</button></div>";
+
   html += "<div class='admin-panel-box'><h3>Announcement Banner</h3>";
   html += "<div class='form-group'><label>Message</label><input type='text' id='admAnnText' value='" + annText + "'></div>";
   html += "<div class='form-group'><label>Animation</label><select id='admAnnAnim'><option value='slide' " + (annAnim==='slide'?'selected':'') + ">Slide In</option><option value='pulse' " + (annAnim==='pulse'?'selected':'') + ">Pulse</option><option value='bounce' " + (annAnim==='bounce'?'selected':'') + ">Bounce</option></select></div>";
-  
-  html += "<div class='form-group'><label>Status</label>";
-  html += "<div style='display:flex; align-items:center; gap:10px;'>";
-  html += "<input type='checkbox' id='admAnnActive' " + (annActive?'checked':'') + " style='width:20px; height:20px;'>";
-  html += "<span>Enable Banner</span></div></div>";
-  
+  html += "<div class='form-group'><label>Status</label><div style='display:flex; align-items:center; gap:10px;'><input type='checkbox' id='admAnnActive' " + (annActive?'checked':'') + " style='width:20px; height:20px;'><span>Enable Banner</span></div></div>";
   html += "<button class='btn outline' onclick='saveAnnouncement()'>Save Settings</button></div>";
   
   document.getElementById('adminDashboard').innerHTML = html;
@@ -504,6 +511,15 @@ async function genCode() {
     var data = await res.json();
     if (data.success) { validCodes.push(data.code); renderAdminDashboard(); alert('Code: ' + data.code); }
   } catch (e) { alert('Error'); }
+}
+
+function savePrices() {
+  prices.cv = Number(document.getElementById('pCv').value);
+  prices.cover = Number(document.getElementById('pCover').value);
+  prices.card = Number(document.getElementById('pCard').value);
+  prices.letterhead = Number(document.getElementById('pLh').value);
+  localStorage.setItem('rm_prices', JSON.stringify(prices));
+  alert('Prices updated successfully!');
 }
 
 function saveAnnouncement() {
